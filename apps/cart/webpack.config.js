@@ -1,0 +1,56 @@
+const path = require('path');
+const webpack = require('webpack');
+const HtmlWebpackPlugin = require('html-webpack-plugin');
+const { ModuleFederationPlugin } = require('@module-federation/enhanced/webpack');
+
+// Shared as singletons: only one copy of React is ever downloaded.
+const shared = {
+  react: { singleton: true, requiredVersion: '^19.0.0' },
+  'react-dom': { singleton: true, requiredVersion: '^19.0.0' },
+};
+
+module.exports = (env, argv) => ({
+  entry: './src/index.js',
+  mode: argv.mode || 'development',
+  devtool: 'source-map',
+  output: {
+    path: path.resolve(__dirname, 'dist'),
+    publicPath: 'auto',
+    clean: true,
+  },
+  resolve: { extensions: ['.js', '.jsx'] },
+  module: {
+    rules: [
+      {
+        test: /\.jsx?$/,
+        exclude: /node_modules/,
+        use: {
+          loader: 'babel-loader',
+          options: { presets: [['@babel/preset-react', { runtime: 'automatic' }]] },
+        },
+      },
+      { test: /\.(png|jpe?g|svg)$/, type: 'asset/resource' },
+    ],
+  },
+  devServer: {
+    port: 3002,
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    client: { webSocketURL: 'ws://localhost:3002/ws' },
+  },
+  plugins: [
+    new ModuleFederationPlugin({
+      // Not just 'cart': the template has an SVG symbol with id="cart",
+      // and the browser exposes element ids as globals (window.cart),
+      // which would clash with the remote's global container name.
+      name: 'cart_mfe',
+      filename: 'remoteEntry.js',
+      exposes: {
+        './CartBadge': './src/CartBadge',
+        './CartDrawer': './src/CartDrawer',
+      },
+      shared,
+      dts: false,
+    }),
+    new HtmlWebpackPlugin({ template: './public/index.html' }),
+  ],
+});
