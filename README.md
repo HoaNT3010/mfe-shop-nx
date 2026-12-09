@@ -1,4 +1,7 @@
-# mfe-shop-demo
+# mfe-shop-nx
+
+The same shop demo as `../mfe-shop-demo`, run as an **Nx** monorepo (Nx 24, on top of the pnpm workspace).
+The apps are unchanged; Nx adds one-command startup, a project graph, build caching and `nx affected`.
 
 A grocery shop split into micro frontends, built on the free **Organic** HTML template
 (by [TemplatesJungle](https://templatesjungle.com/), distributed by [ThemeWagon](https://themewagon.com)).
@@ -20,8 +23,10 @@ Requires Node 20+ and pnpm (`npm i -g pnpm` or `corepack enable`).
 
 ```bash
 pnpm install
-pnpm dev        # starts all five apps
+pnpm dev        # = nx dev web: starts web plus the four apps it needs (shell, products, cart, blog)
 ```
+
+Run one app on its own: `npx nx dev products` (any project name works).
 
 Open **http://localhost:4000**. That's the one domain users see.
 
@@ -32,13 +37,29 @@ Open **http://localhost:4000**. That's the one domain users see.
    Cart listens to it, and neither imports the other.
 2. **Change and redeploy only Products.** In `apps/products/src/ProductSection.jsx`, change `BADGE = '10% OFF'` to `'SALE'` and save.
    Refresh the shop and every product shows SALE. The shell was never rebuilt.
-3. **Stop the Products app** (or run without it: `pnpm --filter shell --filter cart --filter web --filter blog dev`).
-   Refresh: the product sections show a fallback message, and the header, cart and blog keep working.
+3. **Stop the Products app** (kill whatever listens on :3001, or run without it: `npx nx run-many -t dev -p shell cart blog web --exclude-task-dependencies`).
+   Refresh: the product sections show a fallback message, and the header, cart and blog keep working. Nx keeps the other four running.
+   Bring it back with `npx nx dev products`.
 4. **DevTools → Network.** React is downloaded once, even though three apps use it (shared singleton).
 5. **Click a post in "Our Recent Blog".** `/blog/...` is served by a different Next.js app through the main zone's rewrites, so it's a full page load.
    Inside the blog, links are soft navigations (`next/link`). The **Shop** link is a plain `<a>`, so going back is a full page load.
 
 You can also open each remote on its own (http://localhost:3001, http://localhost:3002). Teams develop without the shell.
+
+## The Nx part of the demo
+
+1. **`npx nx graph`** opens the project graph: five projects, **no edges**. The shell loads Products and Cart at runtime from
+   their `mf-manifest.json`, so there is no build-time dependency for Nx to find. That is the micro frontend point, drawn.
+   Filter by tag in the graph (`type:host`, `type:remote`, `type:zone`, `team:*`).
+2. **`npx nx run-many -t build`** builds all five in parallel (about 10s). Run it again: `5/5` from cache in well under a second.
+3. **`nx affected`.** Make the runbook's SALE change in `apps/products/src/ProductSection.jsx`, then:
+   `npx nx show projects --affected` prints only `products`, and `npx nx affected -t build` rebuilds only Products.
+   In CI, only the Products team's pipeline would run and deploy. (`affected` compares with git `main`; this folder has its own git repo with a baseline commit.)
+
+What Nx adds, in files:
+- `nx.json`: `build` is cached (outputs per app), `dev`/`start` are `continuous` (long-running servers)
+- `apps/*/package.json` → `"nx"`: team/type tags, build outputs, and on `web` a `dev` that `dependsOn` the other four apps' `dev`
+- `package.json`: `nx` as a dev dependency and the scripts above. Nx infers targets from each app's `package.json` scripts, so no `project.json` files are needed.
 
 ## Where to look in the code
 
