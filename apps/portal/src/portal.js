@@ -8,6 +8,8 @@ const ENTRIES = [
   { section: 'Micro frontends standalone', key: '4', name: 'Cart MFE', caption: 'Checkout team · MF remote :3002', url: 'http://localhost:3002', app: 'cart' },
   { section: 'Micro frontends standalone', key: '5', name: 'Deals iframe', caption: 'Promotions team · plain HTML :3003', url: 'http://localhost:3003', app: 'deals' },
   { section: 'Micro frontends standalone', key: '6', name: 'Shell only', caption: 'Explore team · MF host :3000', url: 'http://localhost:3000', app: 'shell', boundaries: true },
+  { section: 'Server-side includes', key: '9', name: 'Our stores (SSI)', caption: 'SSI gateway :3005, via /stores', url: 'http://localhost:4000/stores', app: 'ssi', boundaries: true },
+  { section: 'Server-side includes', key: '0', name: 'Fragment server', caption: 'Marketing/Products/Stores · :3004', url: 'http://localhost:3004/fragments/bestsellers', app: 'fragments' },
   { section: 'Tools', key: '7', name: 'Nx project graph', caption: 'run `npx nx graph --port 4211` first · new tab', url: 'http://localhost:4211', external: true },
   { section: 'Tools', key: '8', name: 'Remote manifests', caption: 'Products mf-manifest.json', url: 'http://localhost:3001/mf-manifest.json' },
 ];
@@ -19,6 +21,7 @@ const RUNBOOK = [
   'DevTools → Network: React downloaded once (shared singleton).',
   'Blog (2): /blog is another Next.js app behind the same domain.',
   'Weekly deals: the iframe MFE, postMessage, spoof test, stop Deals for its fallback.',
+  'Our stores (9): SSI. View source: one finished page, no JS. Try ?slow=1, then stop the fragment server (0).',
 ];
 
 const stage = document.getElementById('stage');

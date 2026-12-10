@@ -1,0 +1,16 @@
+{
+  "name": "fragments",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "lint": "eslint src server.mjs"
+  },
+  "nx": {
+    "tags": [
+      "type:app",
+      "scope:fragments",
+      "role:ssi-fragments"
+    ]
+  }
+}

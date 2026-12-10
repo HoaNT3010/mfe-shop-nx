@@ -5,3 +5,7 @@ dist
 .nx/cache
 .nx/workspace-data
 .logs
+# nginx.conf.example, if run with -p apps/ssi
+apps/ssi/*_temp
+apps/ssi/nginx.pid
+apps/ssi/logs

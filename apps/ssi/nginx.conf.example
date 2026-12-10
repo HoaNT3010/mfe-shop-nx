@@ -1,0 +1,51 @@
+# Reference only: the same SSI composition with real nginx instead of apps/ssi/server.mjs.
+# apps/ssi/src/stores.html already uses nginx's SSI syntax, so it works unchanged here.
+#
+# Try it (nginx is NOT required for the demo):
+#   nginx -p "$PWD/apps/ssi" -c nginx.conf.example     # from the workspace root, with :3000 and :3004 running
+#   open http://localhost:3006/stores
+#   nginx -p "$PWD/apps/ssi" -c nginx.conf.example -s stop
+
+worker_processes 1;
+error_log stderr;
+pid nginx.pid;
+daemon off;
+
+events { worker_connections 64; }
+
+http {
+  access_log off;
+
+  upstream fragments { server 127.0.0.1:3004; }   # apps/fragments: the teams' fragment server
+  upstream shop      { server 127.0.0.1:3000; }   # apps/shell: CSS, images and the rest of the shop
+
+  server {
+    listen 127.0.0.1:3006;
+
+    # The page template. ssi on = nginx parses <!--# ... --> directives before sending it.
+    location = /stores {
+      ssi on;
+      ssi_silent_errors on;          # a failed include without a stub prints nothing instead of "[an error occurred...]"
+      default_type text/html;
+      alias src/stores.html;         # relative to the -p prefix (apps/ssi)
+    }
+
+    # Fragments: what each <!--# include virtual="/fragments/..." --> fetches.
+    # The short timeouts are the include timeout: a slow team cannot hold the page hostage,
+    # and the include falls back to its stub="..." block.
+    location /fragments/ {
+      internal;                      # only SSI subrequests may use it, not the browser
+      proxy_pass http://fragments;
+      proxy_connect_timeout 1s;
+      proxy_read_timeout 1s;
+      proxy_send_timeout 1s;
+      # Optional: cache fragments separately, e.g. store hours for 60s, best sellers not at all.
+    }
+
+    # Fragment images are loaded by the browser.
+    location /assets/ { proxy_pass http://fragments; }
+
+    # Everything else (CSS, images, the shop itself).
+    location / { proxy_pass http://shop; }
+  }
+}

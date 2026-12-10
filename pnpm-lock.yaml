@@ -78,6 +78,10 @@ importers:
 
   apps/deals: {}
 
+  apps/fragments: {}
+
+  apps/portal: {}
+
   apps/products:
     dependencies:
       '@shop/contracts':
@@ -154,6 +158,8 @@ importers:
       webpack-dev-server:
         specifier: ^5.2.0
         version: 5.2.7(webpack-cli@6.0.1)(webpack@5.113.0)
+
+  apps/ssi: {}
 
   apps/web:
     dependencies:

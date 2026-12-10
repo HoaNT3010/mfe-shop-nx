@@ -5,7 +5,7 @@
 //
 // Security choices, because this API runs commands on the machine:
 // - it listens on 127.0.0.1 only, so nothing on the network can reach it;
-// - it only knows the six apps in APPS, and only their fixed ports;
+// - it only knows the apps in APPS, and only their fixed ports;
 // - commands run with execFile/spawn and argument arrays, never a shell string;
 // - a request with an Origin header must come from the portal itself, so another
 //   web page open in the same browser cannot drive the API;
@@ -32,7 +32,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
 };
 
-const APPS = { shell: 3000, products: 3001, cart: 3002, deals: 3003, web: 4000, blog: 4001 };
+const APPS = { shell: 3000, products: 3001, cart: 3002, deals: 3003, fragments: 3004, ssi: 3005, web: 4000, blog: 4001 };
 
 // Up = something accepts a TCP connection on the port.
 function isOpen(port) {

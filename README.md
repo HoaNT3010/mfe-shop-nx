@@ -15,6 +15,8 @@ The template's credit link in the footer must stay; see `apps/shell/public/TEMPL
 | `apps/web` | Platform | Next.js main zone (router) | 4000 | The public domain: `/blog` goes to the blog zone, everything else to the shop |
 | `apps/blog` | Content | Next.js zone | 4001 | `/blog` pages (`assetPrefix: '/blog-static'`) |
 | `apps/deals` | Promotions | **iframe** (plain HTML/JS, no framework) | 3003 | The "Weekly deals" block under Best selling products |
+| `apps/fragments` | Marketing, Products, Stores | **SSI** fragment server (plain Node) | 3004 | HTML fragments: promo bar, best sellers, store hours, footer links |
+| `apps/ssi` | Platform | **SSI** gateway (plain Node, nginx-compatible) | 3005 | The "Our stores" page at `/stores`, composed on the server |
 | `apps/portal` | (presenter) | Demo tool, not part of the shop | 4400 | Switch between the apps, see which are up, stop/start them |
 
 Bootstrap and Swiper are bundled locally, so the demo works offline.
@@ -25,7 +27,7 @@ Requires Node 20+ and pnpm (`npm i -g pnpm` or `corepack enable`).
 
 ```bash
 pnpm install
-pnpm dev        # = nx run-many -t dev: starts all six apps and the demo portal
+pnpm dev        # = nx run-many -t dev: starts all eight apps and the demo portal
 ```
 
 Run one app on its own: `npx nx dev products` (any project name works).
@@ -38,8 +40,8 @@ Open **http://localhost:4000**. That's the one domain users see.
 
 **Open http://localhost:4400 first.** The left sidebar lists every app with a live status dot; the selected app fills the rest of the screen.
 
-- Press **1–8** to switch: 1 Shop, 2 Blog zone, 3 Products, 4 Cart, 5 Deals, 6 Shell only, 7 Nx graph (opens a new tab; run
-  `npx nx graph --port 4211` first), 8 the Products `mf-manifest.json`. **R** reloads the frame, **B** toggles MFE boundaries
+- Press **0–9** to switch: 1 Shop, 2 Blog zone, 3 Products, 4 Cart, 5 Deals, 6 Shell only, 7 Nx graph (opens a new tab; run
+  `npx nx graph --port 4211` first), 8 the Products `mf-manifest.json`, 9 Our stores (SSI), 0 the SSI fragment server. **R** reloads the frame, **B** toggles MFE boundaries
   (the shop and shell load with `?boundaries=1`). After clicking inside the page, click the sidebar first: keys go to whichever has focus.
 - **Stop / Start** next to each app: for the outage step, press **Stop** on Products (its dot turns red in about a second), press **R**
   on the Shop to see the fallback, then **Start** (back in about 6 seconds) and **R** again.
@@ -87,6 +89,49 @@ Open **http://localhost:4000**. That's the one domain users see.
 | Cost | No shared React or state, a heavier page, weaker SEO and accessibility | One React, one page |
 
 Use an iframe for content you want sealed off (third-party widgets, legacy apps, payment forms); use Module Federation for parts of one product.
+
+7. **SSI: Our stores.** Click **Stores** in the shop header (or press **9** in the portal). http://localhost:4000/stores is composed
+   **on the server** from four fragments owned by different teams, then sent to the browser as one finished page.
+   - **View source** (Cmd+Option+U): plain HTML, no `<!--# include -->` left and no `<script>` at all. Reload: the
+     "Rendered on the server at …" time changes, so every request is composed fresh.
+   - `?boundaries=1` outlines each fragment and its team; the gateway applies it on the server (`<!--# if expr="$arg_boundaries" -->`).
+   - DevTools → Network → the `stores` document → Response headers: `X-SSI-Includes` lists each include with its status and time.
+   - **Slow fragment:** open `/stores?slow=1`. It adds a "Live stock" fragment that takes 3 seconds; the gateway gives each
+     include 1 second, so the page still arrives in about 1 second, with that box replaced by its fallback.
+   - **Stop the fragment server** (press **0** in the portal, then **Stop**) and reload: the page still renders, and each
+     fragment shows its own fallback text (the `stub` blocks in the template). Start it again.
+
+### Server-Side Includes (SSI)
+
+SSI is the oldest way to compose a page from parts: the page template contains directives like
+`<!--# include virtual="/fragments/store-hours" stub="hours_down" -->`, and the web server replaces each one with the
+response of that URL before sending the page. Each team owns a fragment endpoint; the Platform team owns the template.
+
+- `apps/ssi/src/stores.html`: the template, in **nginx's SSI syntax** (`include virtual`, `stub` + `block` for fallbacks, `if expr="$arg_…"`)
+- `apps/ssi/src/ssi.js` + `server.mjs`: a ~60-line gateway that does what nginx (`ssi on;`) or a CDN edge (ESI on Akamai,
+  Fastly, Varnish) does: fetch all includes **in parallel**, each with a **1 second timeout**, and paste them in
+- `apps/fragments`: the teams' fragment endpoints. They return HTML pieces, not pages, and are not meant to be public
+- `apps/ssi/nginx.conf.example`: the same setup with real nginx (`ssi on`, `ssi_silent_errors`, `proxy_read_timeout 1s`,
+  `internal` fragments). It works with the same template unchanged:
+  `nginx -p "$PWD/apps/ssi" -c nginx.conf.example`, then http://localhost:3006/stores. nginx is not needed for the demo.
+
+**Pros:** no JavaScript needed, so the first paint is fast and complete; great for SEO; each fragment can be cached on its own
+(store hours for a minute, best sellers not at all); any backend tech can produce a fragment; simple to reason about.
+**Cons:** composition needs a server or edge in front of the page; no interactivity unless you add client JS (and hydration) on top;
+the slowest fragment delays the whole page unless every include has a timeout and a fallback; fragments share one page,
+so CSS can still clash.
+
+### Four ways to compose, side by side
+
+| | SSI (Our stores) | Module Federation (Products, Cart) | Multi-Zones (Blog) | iframe (Deals) |
+|---|---|---|---|---|
+| Where parts are joined | On the server/edge, per request | In the browser, at runtime | Per URL, by routing | In the browser, as separate documents |
+| Unit | HTML fragment | JS module (React component) | Whole page / app | Whole page |
+| JS in the browser | None needed | Required | Each zone's own | Each frame's own |
+| Isolation | Low (one page, shared CSS) | Low (shared page and globals) | High (separate apps) | Total |
+| Interactivity between parts | Only with extra client JS | Events, shared state | Full page loads | `postMessage` |
+| SEO / first paint | Best | Needs SSR to match | Good | Weak for framed content |
+| Failure handling | Timeout + stub per include | Error boundary per slot | The zone's own 404/500 | Ready timeout + fallback |
 
 You can also open each remote on its own (http://localhost:3001, http://localhost:3002). Teams develop without the shell.
 
@@ -149,8 +194,9 @@ as globals (`window.cart`), so Module Federation found the SVG instead of the re
 
 - `PRODUCTS_URL`, `CART_URL` (shell): where the remotes' `mf-manifest.json` live (defaults: localhost:3001 / 3002)
 - `BLOG_URL`, `SHOP_URL` (web): where the blog zone and the shop run (defaults: localhost:4001 / 3000)
+- `SSI_URL` (web): where the SSI gateway runs (default: localhost:3005). `FRAGMENTS_URL`, `SHOP_URL` (ssi): where it fetches fragments and proxies assets from (defaults: 127.0.0.1:3004 / 3000). `FRAGMENTS_PUBLIC_URL` (fragments): the URL the browser uses for fragment images (default: localhost:3004).
 - `DEALS_URL` (shell): where the Deals iframe page lives (default: localhost:3003). Its allowed parents are listed in `apps/deals/server.mjs` (CSP) and `apps/deals/src/deals.js`.
 
 Tested with React 19.3, Next.js 16.5, webpack 5.113 and @module-federation/enhanced 2.9.
 
-To stop all six apps and the portal: `lsof -ti tcp:3000,3001,3002,3003,4000,4001,4400 | xargs kill`
+To stop all eight apps and the portal: `lsof -ti tcp:3000,3001,3002,3003,3004,3005,4000,4001,4400 | xargs kill`

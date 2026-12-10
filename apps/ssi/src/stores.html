@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!--
+      SSI page template, owned by the Platform team. The lines that look like
+      comments starting with "#" are SSI directives (nginx syntax). The gateway
+      (apps/ssi/server.mjs) or nginx (apps/ssi/nginx.conf.example) replaces each
+      one with the fragment it names BEFORE the page leaves the server.
+    -->
+    <title>Our stores - Organic (SSI example)</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/vendor/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="/style.css">
+    <style>
+      .ssi-fallback { border: 1px dashed #ced4da; border-radius: 8px; padding: 12px 16px; color: #6c757d; background: #f8f9fa; }
+    </style>
+    <!--# if expr="$arg_boundaries" -->
+    <style>
+      /* ?boundaries=1: outline each fragment and the team that owns it (same look as the shell). */
+      [data-mfe] { outline: 3px dashed #D6001C; outline-offset: -3px; position: relative; display: block; min-height: 40px; }
+      [data-mfe]::before { content: attr(data-mfe) " · " attr(data-team); position: absolute; top: 0; right: 0; z-index: 10;
+        background: #D6001C; color: #fff; font: 600 12px/1 Arial, sans-serif; padding: 6px 8px; }
+      .page-owned { outline: 3px dashed #6A1F7A; outline-offset: -3px; }
+    </style>
+    <!--# endif -->
+  </head>
+  <body>
+    <!--# block name="hours_down" --><div class="ssi-fallback">Store hours are unavailable right now. Please call us on 1900 1234.</div><!--# endblock -->
+    <!--# block name="products_down" --><div class="container-lg py-4"><div class="ssi-fallback">Best sellers are unavailable right now. <a href="/">Browse the shop</a> instead.</div></div><!--# endblock -->
+    <!--# block name="stock_down" --><div class="ssi-fallback">Live stock is taking too long, so it was left out. The rest of the page did not wait for it.</div><!--# endblock -->
+    <!--# block name="empty" --><!--# endblock -->
+
+    <!--# include virtual="/fragments/header" stub="empty" -->
+
+    <header class="page-owned py-3 border-bottom">
+      <div class="container-lg d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <a href="/"><img src="/images/logo.svg" alt="Organic" class="img-fluid" style="height:40px"></a>
+        <nav class="d-flex gap-4 fw-bold text-uppercase small">
+          <a href="/" class="text-dark">Shop</a>
+          <a href="/blog" class="text-dark">Blog</a>
+          <a href="/stores" class="text-primary">Our stores</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-owned container-lg pt-4">
+        <h1 class="display-6 fw-bold mb-1">Visit us</h1>
+        <p class="text-body-secondary mb-0">This page is put together on the server with <strong>Server-Side Includes</strong>.
+          Each block below comes from a different team's server; the browser receives one finished HTML page and runs no JavaScript.</p>
+      </section>
+
+      <!--# include virtual="/fragments/bestsellers" stub="products_down" -->
+
+      <div class="container-lg">
+        <div class="row g-4">
+          <div class="col-lg-7">
+            <!--# include virtual="/fragments/store-hours" stub="hours_down" -->
+          </div>
+          <div class="col-lg-5">
+            <!--# if expr="$arg_slow" -->
+            <!--# include virtual="/fragments/slow" stub="stock_down" -->
+            <!--# endif -->
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!--# include virtual="/fragments/footer" stub="empty" -->
+
+    <div class="page-owned container-lg small text-body-secondary py-3 d-flex flex-wrap justify-content-between gap-2">
+      <span>© 2024 Organic. All rights reserved.</span>
+      <span>HTML Template by <a href="https://templatesjungle.com/">TemplatesJungle</a> Distributed By <a href="https://themewagon.com">ThemeWagon</a></span>
+    </div>
+  </body>
+</html>
