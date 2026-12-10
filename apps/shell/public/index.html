@@ -27,6 +27,8 @@
       body.show-mfe [data-mfe]::before { content: attr(data-mfe) " · " attr(data-team); position: absolute; top: 0; right: 0; z-index: 10;
         background: #D6001C; color: #fff; font: 600 12px/1 Arial, sans-serif; padding: 6px 8px; }
       body.show-mfe header, body.show-mfe footer, body.show-mfe .shell-owned { outline: 3px dashed #6A1F7A; outline-offset: -3px; }
+      /* The Cart MFE fills this span only when the cart has items; empty, it takes no space. */
+      #cart-badge:empty { display: none; }
       #mfe-toggle { position: fixed; right: 16px; bottom: 16px; z-index: 2000; }
     </style>
   </head>
@@ -297,20 +299,20 @@
           </div>
           
           <div class="col-sm-8 col-lg-2 d-flex gap-5 align-items-center justify-content-center justify-content-sm-end">
-            <ul class="d-flex justify-content-end list-unstyled m-0">
+            <ul class="d-flex justify-content-end align-items-center list-unstyled m-0">
               <li>
-                <a href="#" class="p-2 mx-1">
-                  <svg width="24" height="24"><use xlink:href="#user"></use></svg>
+                <a href="#" class="p-2 mx-1 d-inline-flex align-items-center">
+                  <svg class="d-block" width="24" height="24"><use xlink:href="#user"></use></svg>
                 </a>
               </li>
               <li>
-                <a href="#" class="p-2 mx-1">
-                  <svg width="24" height="24"><use xlink:href="#wishlist"></use></svg>
+                <a href="#" class="p-2 mx-1 d-inline-flex align-items-center">
+                  <svg class="d-block" width="24" height="24"><use xlink:href="#wishlist"></use></svg>
                 </a>
               </li>
               <li>
-                <a href="#" class="p-2 mx-1 position-relative d-inline-block" data-bs-toggle="offcanvas" data-bs-target="#offcanvasCart" aria-controls="offcanvasCart">
-                  <svg width="24" height="24"><use xlink:href="#shopping-bag"></use></svg>
+                <a href="#" class="p-2 mx-1 d-inline-flex align-items-center position-relative" data-bs-toggle="offcanvas" data-bs-target="#offcanvasCart" aria-controls="offcanvasCart">
+                  <svg class="d-block" width="24" height="24"><use xlink:href="#shopping-bag"></use></svg>
                   <span id="cart-badge" data-mfe-inline="Cart MFE"></span>
                 </a>
               </li>
