@@ -1,0 +1,55 @@
+/* The portal's own styling: dark sidebar, the shop's green as accent. */
+:root { --accent: #6BB252; --side: #16191d; --side-2: #1f2328; --text: #e8eaed; --muted: #9aa0a6; --up: #6BB252; --down: #e5484d; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; display: flex; font: 14px/1.4 Nunito, -apple-system, 'Segoe UI', Arial, sans-serif; background: #fff; }
+
+#sidebar { width: 300px; flex: none; display: flex; flex-direction: column; gap: 14px; padding: 16px 14px;
+  background: var(--side); color: var(--text); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand .logo { font-size: 26px; color: var(--accent); }
+.brand strong { display: block; font-size: 16px; }
+.brand small { color: var(--muted); }
+
+.toggle { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--side-2); cursor: pointer; }
+.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+nav h4 { margin: 14px 4px 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.entry { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; padding: 8px 8px; border-radius: 8px;
+  cursor: pointer; border: 1px solid transparent; }
+.entry:hover { background: var(--side-2); }
+.entry.active { background: var(--side-2); border-color: var(--accent); }
+.entry kbd { justify-self: center; }
+.entry .name { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.entry .caption { display: block; color: var(--muted); font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex: none; }
+.dot.up { background: var(--up); box-shadow: 0 0 6px var(--up); }
+.dot.down { background: var(--down); }
+.entry button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 6px; border: 1px solid #3a3f45; background: transparent;
+  color: var(--text); cursor: pointer; min-width: 52px; }
+.entry button.stop:hover { border-color: var(--down); color: var(--down); }
+.entry button.start { border-color: var(--accent); color: var(--accent); }
+.entry button:disabled { opacity: 0.6; cursor: progress; }
+.spinner { display: inline-block; width: 10px; height: 10px; border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -1px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+kbd { display: inline-block; min-width: 18px; padding: 1px 5px; border-radius: 4px; border: 1px solid #3a3f45; background: #0e1013;
+  color: var(--text); font: 11px/1.4 ui-monospace, Menlo, monospace; text-align: center; }
+
+#sidebar footer { margin-top: auto; border-top: 1px solid #2a2e33; padding-top: 12px; color: var(--muted); font-size: 12px; }
+#sidebar footer summary { cursor: pointer; color: var(--text); font-weight: 700; }
+#sidebar footer ol { padding-left: 18px; margin: 8px 0; }
+#sidebar footer li { margin-bottom: 4px; }
+#sidebar footer code { display: block; padding: 6px 8px; border-radius: 6px; background: #0e1013; color: var(--text);
+  font: 11px/1.4 ui-monospace, Menlo, monospace; word-break: break-all; user-select: all; }
+.hint { margin: 8px 0 4px; }
+
+main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#topbar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid #e5e7eb; background: #f8f9fa; }
+#current-name { font-weight: 700; }
+#current-url { flex: 1; color: #555; font: 12px ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#topbar button, #topbar a { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid #d0d5da;
+  background: #fff; color: #222; text-decoration: none; cursor: pointer; }
+#topbar button:hover, #topbar a:hover { border-color: var(--accent); }
+#stage { flex: 1; width: 100%; border: 0; background: #fff; }

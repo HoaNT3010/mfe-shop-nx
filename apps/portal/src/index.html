@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MFE demo portal</title>
+    <link rel="stylesheet" href="portal.css">
+  </head>
+  <body>
+    <aside id="sidebar">
+      <div class="brand">
+        <span class="logo">◧</span>
+        <div>
+          <strong>MFE demo portal</strong>
+          <small>Organic shop · Nx workspace</small>
+        </div>
+      </div>
+
+      <label class="toggle">
+        <input type="checkbox" id="boundaries">
+        <span>Show MFE boundaries <kbd>B</kbd></span>
+      </label>
+
+      <nav id="nav"></nav>
+
+      <footer>
+        <details>
+          <summary>Runbook</summary>
+          <ol id="runbook"></ol>
+        </details>
+        <p class="hint">Keys: <kbd>1</kbd>–<kbd>8</kbd> switch · <kbd>R</kbd> reload · <kbd>B</kbd> boundaries<br>(after clicking inside the page, click the sidebar first)</p>
+        <p class="hint">Stop everything:</p>
+        <code>lsof -ti tcp:3000,3001,3002,3003,4000,4001,4400 | xargs kill</code>
+      </footer>
+    </aside>
+
+    <main>
+      <div id="topbar">
+        <span id="current-name"></span>
+        <code id="current-url"></code>
+        <button type="button" id="reload" title="Reload (R)">↻ Reload</button>
+        <a id="open-tab" href="#" target="_blank" rel="noopener">Open in new tab ↗</a>
+      </div>
+      <iframe id="stage" name="stage" title="Selected app"></iframe>
+    </main>
+
+    <script src="portal.js"></script>
+  </body>
+</html>

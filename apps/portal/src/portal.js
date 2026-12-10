@@ -1,0 +1,154 @@
+// The demo portal page: pick an app, see it in the stage frame, watch its status,
+// stop and start it. The DOM is built with createElement/textContent only.
+
+const ENTRIES = [
+  { section: 'The shop', key: '1', name: 'Shop', caption: 'web zone :4000 + all MFEs', url: 'http://localhost:4000', app: 'web', boundaries: true },
+  { section: 'The shop', key: '2', name: 'Blog zone', caption: 'Next.js zone :4001, via /blog', url: 'http://localhost:4000/blog', app: 'blog' },
+  { section: 'Micro frontends standalone', key: '3', name: 'Products MFE', caption: 'Products team · MF remote :3001', url: 'http://localhost:3001', app: 'products' },
+  { section: 'Micro frontends standalone', key: '4', name: 'Cart MFE', caption: 'Checkout team · MF remote :3002', url: 'http://localhost:3002', app: 'cart' },
+  { section: 'Micro frontends standalone', key: '5', name: 'Deals iframe', caption: 'Promotions team · plain HTML :3003', url: 'http://localhost:3003', app: 'deals' },
+  { section: 'Micro frontends standalone', key: '6', name: 'Shell only', caption: 'Explore team · MF host :3000', url: 'http://localhost:3000', app: 'shell', boundaries: true },
+  { section: 'Tools', key: '7', name: 'Nx project graph', caption: 'run `npx nx graph --port 4211` first · new tab', url: 'http://localhost:4211', external: true },
+  { section: 'Tools', key: '8', name: 'Remote manifests', caption: 'Products mf-manifest.json', url: 'http://localhost:3001/mf-manifest.json' },
+];
+
+const RUNBOOK = [
+  'Shop (1): Show MFE boundaries (B), Add to Cart: Products → event → Cart.',
+  'Edit BADGE in apps/products/src/ProductSection.jsx: only Products rebuilds, the shop reloads with SALE.',
+  'Stop Products: the shop shows its fallback, the rest works. Start it again.',
+  'DevTools → Network: React downloaded once (shared singleton).',
+  'Blog (2): /blog is another Next.js app behind the same domain.',
+  'Weekly deals: the iframe MFE, postMessage, spoof test, stop Deals for its fallback.',
+];
+
+const stage = document.getElementById('stage');
+const boundariesBox = document.getElementById('boundaries');
+const nav = document.getElementById('nav');
+const rows = new Map(); // key -> { entry, row, dot, button }
+let current = null;
+let status = {};
+const pending = new Map(); // app -> the status we are waiting for (true = up)
+
+function el(tag, props = {}, children = []) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function urlFor(entry) {
+  if (!entry.boundaries || !boundariesBox.checked) return entry.url;
+  const url = new URL(entry.url);
+  url.searchParams.set('boundaries', '1');
+  return url.href;
+}
+
+function select(key) {
+  const item = rows.get(key);
+  if (!item) return;
+  const { entry } = item;
+  if (entry.external) {
+    window.open(entry.url, '_blank', 'noopener');
+    return;
+  }
+  current = key;
+  for (const [k, r] of rows) r.row.classList.toggle('active', k === key);
+  const url = urlFor(entry);
+  stage.src = url;
+  document.getElementById('current-name').textContent = entry.name;
+  document.getElementById('current-url').textContent = url;
+  document.getElementById('open-tab').href = url;
+  history.replaceState(null, '', `#${key}`);
+}
+
+function reload() {
+  if (current) select(current);
+}
+
+async function control(app, verb) {
+  pending.set(app, verb === 'start');
+  render();
+  try {
+    await fetch(`/api/apps/${app}/${verb}`, { method: 'POST' });
+  } catch {
+    pending.delete(app);
+  }
+  refresh();
+}
+
+function buildNav() {
+  let section = null;
+  for (const entry of ENTRIES) {
+    if (entry.section !== section) {
+      section = entry.section;
+      nav.append(el('h4', { textContent: section }));
+    }
+    const dot = el('span', { className: 'dot' });
+    const button = entry.app ? el('button', { type: 'button' }) : null;
+    if (button) {
+      button.addEventListener('click', (e) => {
+        e.stopPropagation();
+        control(entry.app, status[entry.app] ? 'stop' : 'start');
+      });
+    }
+    const row = el('div', { className: 'entry', role: 'button', tabIndex: 0, title: entry.url }, [
+      el('kbd', { textContent: entry.key }),
+      el('div', {}, [
+        el('span', { className: 'name' }, [entry.app ? dot : '', el('span', { textContent: entry.name + (entry.external ? ' ↗' : '') })]),
+        el('span', { className: 'caption', textContent: entry.caption }),
+      ]),
+      button || '',
+    ]);
+    row.addEventListener('click', () => select(entry.key));
+    row.addEventListener('keydown', (e) => e.key === 'Enter' && select(entry.key));
+    nav.append(row);
+    rows.set(entry.key, { entry, row, dot, button });
+  }
+  const runbook = document.getElementById('runbook');
+  for (const step of RUNBOOK) runbook.append(el('li', { textContent: step }));
+}
+
+function render() {
+  for (const { entry, dot, button } of rows.values()) {
+    if (!entry.app) continue;
+    const up = status[entry.app];
+    dot.className = `dot ${up === undefined ? '' : up ? 'up' : 'down'}`;
+    dot.title = up ? 'running' : 'stopped';
+    if (pending.has(entry.app)) {
+      button.disabled = true;
+      button.className = '';
+      button.replaceChildren(el('span', { className: 'spinner' }));
+    } else {
+      button.disabled = false;
+      button.className = up ? 'stop' : 'start';
+      button.textContent = up ? 'Stop' : 'Start';
+    }
+  }
+}
+
+async function refresh() {
+  try {
+    status = await (await fetch('/api/status')).json();
+  } catch {
+    return; // portal server itself is down
+  }
+  for (const [app, wanted] of pending) if (status[app] === wanted) pending.delete(app);
+  render();
+}
+
+boundariesBox.addEventListener('change', reload);
+
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input[type=text], textarea')) return;
+  if (rows.has(e.key)) select(e.key);
+  else if (e.key === 'r' || e.key === 'R') reload();
+  else if (e.key === 'b' || e.key === 'B') {
+    boundariesBox.checked = !boundariesBox.checked;
+    reload();
+  }
+});
+document.getElementById('reload').addEventListener('click', reload);
+
+buildNav();
+select(rows.has(location.hash.slice(1)) ? location.hash.slice(1) : '1');
+refresh();
+setInterval(refresh, 2000);

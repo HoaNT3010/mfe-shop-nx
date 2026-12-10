@@ -1,0 +1,16 @@
+{
+  "name": "portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "lint": "eslint src server.mjs"
+  },
+  "nx": {
+    "tags": [
+      "type:app",
+      "scope:platform",
+      "role:portal"
+    ]
+  }
+}

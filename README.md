@@ -15,6 +15,7 @@ The template's credit link in the footer must stay; see `apps/shell/public/TEMPL
 | `apps/web` | Platform | Next.js main zone (router) | 4000 | The public domain: `/blog` goes to the blog zone, everything else to the shop |
 | `apps/blog` | Content | Next.js zone | 4001 | `/blog` pages (`assetPrefix: '/blog-static'`) |
 | `apps/deals` | Promotions | **iframe** (plain HTML/JS, no framework) | 3003 | The "Weekly deals" block under Best selling products |
+| `apps/portal` | (presenter) | Demo tool, not part of the shop | 4400 | Switch between the apps, see which are up, stop/start them |
 
 Bootstrap and Swiper are bundled locally, so the demo works offline.
 
@@ -24,7 +25,7 @@ Requires Node 20+ and pnpm (`npm i -g pnpm` or `corepack enable`).
 
 ```bash
 pnpm install
-pnpm dev        # = nx run-many -t dev: starts all six apps
+pnpm dev        # = nx run-many -t dev: starts all six apps and the demo portal
 ```
 
 Run one app on its own: `npx nx dev products` (any project name works).
@@ -32,6 +33,21 @@ Run one app on its own: `npx nx dev products` (any project name works).
 Open **http://localhost:4000**. That's the one domain users see.
 
 ## Demo runbook
+
+### Demo portal
+
+**Open http://localhost:4400 first.** The left sidebar lists every app with a live status dot; the selected app fills the rest of the screen.
+
+- Press **1–8** to switch: 1 Shop, 2 Blog zone, 3 Products, 4 Cart, 5 Deals, 6 Shell only, 7 Nx graph (opens a new tab; run
+  `npx nx graph --port 4211` first), 8 the Products `mf-manifest.json`. **R** reloads the frame, **B** toggles MFE boundaries
+  (the shop and shell load with `?boundaries=1`). After clicking inside the page, click the sidebar first: keys go to whichever has focus.
+- **Stop / Start** next to each app: for the outage step, press **Stop** on Products (its dot turns red in about a second), press **R**
+  on the Shop to see the fallback, then **Start** (back in about 6 seconds) and **R** again.
+- The portal's server listens on 127.0.0.1 only, accepts Stop/Start only for the six known apps, and rejects requests from other
+  web pages (Origin check). Apps it starts log to `.logs/<app>.log`.
+
+### Steps
+
 
 1. **Open http://localhost:4000** and click **Show MFE boundaries** (bottom right). Red outlines are other teams' micro frontends, and purple is the shell.
    Click **Add to Cart**: the badge on the bag icon and the cart drawer update. Products publishes a `cart:item-added` event,
@@ -137,4 +153,4 @@ as globals (`window.cart`), so Module Federation found the SVG instead of the re
 
 Tested with React 19.3, Next.js 16.5, webpack 5.113 and @module-federation/enhanced 2.9.
 
-To stop all six apps: `lsof -ti tcp:3000,3001,3002,3003,4000,4001 | xargs kill`
+To stop all six apps and the portal: `lsof -ti tcp:3000,3001,3002,3003,4000,4001,4400 | xargs kill`

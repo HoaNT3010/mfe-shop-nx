@@ -15,12 +15,19 @@ const TYPES = {
   '.png': 'image/png',
 };
 // Only the shop may embed this page (clickjacking protection, enforced by the browser).
-const CSP = 'frame-ancestors http://localhost:3000 http://localhost:4000';
+// frame-ancestors checks EVERY ancestor, and the demo portal (:4400) frames the shop
+// and Deals itself, so it is allowed too.
+const CSP = 'frame-ancestors http://localhost:3000 http://localhost:4000 http://localhost:4400';
 
 createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
-  const file = resolve(ROOT, '.' + decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
   const headers = { 'Content-Security-Policy': CSP };
+  let file = '';
+  try {
+    file = resolve(ROOT, '.' + decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
+  } catch {
+    // malformed URL encoding such as "/%": fall through to 404
+  }
 
   // Path-traversal protection: the resolved file must stay inside src/.
   if (!file.startsWith(ROOT.endsWith(sep) ? ROOT : ROOT + sep)) {

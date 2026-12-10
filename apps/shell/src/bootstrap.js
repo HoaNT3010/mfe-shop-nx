@@ -74,7 +74,11 @@ if (dealsFrame) {
 }
 
 // Demo aid: outline every micro frontend and the team that owns it.
-document.getElementById('mfe-toggle').addEventListener('click', (e) => {
-  const on = document.body.classList.toggle('show-mfe');
-  e.currentTarget.textContent = on ? 'Hide MFE boundaries' : 'Show MFE boundaries';
-});
+const mfeToggle = document.getElementById('mfe-toggle');
+const setBoundaries = (on) => {
+  document.body.classList.toggle('show-mfe', on);
+  mfeToggle.textContent = on ? 'Hide MFE boundaries' : 'Show MFE boundaries';
+};
+mfeToggle.addEventListener('click', () => setBoundaries(!document.body.classList.contains('show-mfe')));
+// ?boundaries=1 turns them on at load (the demo portal uses this).
+if (new URLSearchParams(location.search).has('boundaries')) setBoundaries(true);
