@@ -34,7 +34,7 @@ Open **http://localhost:4000**. That's the one domain users see.
 
 1. **Open http://localhost:4000** and click **Show MFE boundaries** (bottom right). Red outlines are other teams' micro frontends, and purple is the shell.
    Click **Add to Cart**: the badge on the bag icon and the cart drawer update. Products publishes a `cart:item-added` event,
-   Cart listens to it, and neither imports the other.
+   Cart listens to it, and neither imports the other. Both use the event contract in `libs/contracts` (`@shop/contracts`).
 2. **Change and redeploy only Products.** In `apps/products/src/ProductSection.jsx`, change `BADGE = '10% OFF'` to `'SALE'` and save.
    Refresh the shop and every product shows SALE. The shell was never rebuilt.
 3. **Stop the Products app** (kill whatever listens on :3001, or run without it: `npx nx run-many -t dev -p shell cart blog web --exclude-task-dependencies`).
@@ -48,18 +48,39 @@ You can also open each remote on its own (http://localhost:3001, http://localhos
 
 ## The Nx part of the demo
 
-1. **`npx nx graph`** opens the project graph: five projects, **no edges**. The shell loads Products and Cart at runtime from
-   their `mf-manifest.json`, so there is no build-time dependency for Nx to find. That is the micro frontend point, drawn.
-   Filter by tag in the graph (`type:host`, `type:remote`, `type:zone`, `team:*`).
-2. **`npx nx run-many -t build`** builds all five in parallel (about 10s). Run it again: `5/5` from cache in well under a second.
-3. **`nx affected`.** Make the runbook's SALE change in `apps/products/src/ProductSection.jsx`, then:
+1. **`npx nx graph`** opens the project graph: five apps and one library.
+   ```
+   products ──▶ @shop/contracts ◀── cart        shell   web   blog   (no edges)
+   ```
+   The **only** edges are Products and Cart → `@shop/contracts` (`libs/contracts`), the event contract they share.
+   The shell loads Products and Cart at runtime from their `mf-manifest.json`, so there is no build-time edge from shell to
+   either remote, and the two zones are joined only by URL rewrites. That is the micro frontend point, drawn.
+   Filter by tag in the graph (`type:app`, `type:lib`, `team:*`, `role:host|remote|zone`).
+2. **`npx nx run-many -t build`** builds everything in parallel (about 10s). Run it again: all from cache in well under a second.
+3. **`nx affected`, one team.** Make the runbook's SALE change in `apps/products/src/ProductSection.jsx`, then
    `npx nx show projects --affected` prints only `products`, and `npx nx affected -t build` rebuilds only Products.
-   In CI, only the Products team's pipeline would run and deploy. (`affected` compares with git `main`; this folder has its own git repo with a baseline commit.)
+   In CI, only the Products team's pipeline would run and deploy.
+4. **`nx affected`, the shared contract.** Change `libs/contracts/index.js` (even just a comment), then
+   `npx nx show projects --affected` prints `@shop/contracts`, `products` and `cart`, and nothing else: the shell, web and blog
+   are untouched. Changing a contract needs both teams; changing an app needs one.
+   Revert with `git checkout -- .` when done. (`affected` compares with git `main`; this folder has its own git repo.)
+5. **Module boundaries.** Add this as line 1 of `apps/cart/src/CartBadge.jsx`, reaching into another team's code:
+   ```js
+   import { CATALOG } from '../../products/src/catalog';
+   ```
+   Run `npx nx run cart:lint --skip-nx-cache`. It fails:
+   `Projects cannot be imported by a relative or absolute path, and must begin with a npm scope  @nx/enforce-module-boundaries`.
+   Apps (`type:app`) may only depend on libraries (`type:lib`), so the only legal route between teams is `@shop/contracts`.
+   Revert with `git checkout -- apps/cart/src/CartBadge.jsx`. `pnpm lint` (`nx run-many -t lint`) lints all six projects.
 
 What Nx adds, in files:
-- `nx.json`: `build` is cached (outputs per app), `dev`/`start` are `continuous` (long-running servers)
-- `apps/*/package.json` → `"nx"`: team/type tags, build outputs, and on `web` a `dev` that `dependsOn` the other four apps' `dev`
-- `package.json`: `nx` as a dev dependency and the scripts above. Nx infers targets from each app's `package.json` scripts, so no `project.json` files are needed.
+- `nx.json`: `build` and `lint` are cached, `dev`/`start` are `continuous` (long-running servers)
+- `apps/*/package.json` → `"nx"`: tags (`type:app`, `team:*`, `role:*`), build outputs, and on `web` a `dev` that `dependsOn` the other four apps' `dev`
+- `libs/contracts`: `@shop/contracts`, the `cart:item-added` event (`publishCartItemAdded`, `onCartItemAdded`), tagged `type:lib`
+- `eslint.config.mjs`: the `@nx/enforce-module-boundaries` rule and its tag constraints
+- `package.json`: `nx`, `@nx/eslint-plugin`, `eslint`, and `typescript` pinned to 5.9 through `pnpm.overrides`
+  (Next would otherwise pull TypeScript 7, which crashes the Nx ESLint plugin). Nx infers targets from each project's
+  `package.json` scripts, so no `project.json` files are needed.
 
 ## Where to look in the code
 
