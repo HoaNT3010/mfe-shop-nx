@@ -11,6 +11,9 @@
       "type:app",
       "scope:promotions",
       "role:iframe"
+    ],
+    "implicitDependencies": [
+      "@shop/ui"
     ]
   }
 }

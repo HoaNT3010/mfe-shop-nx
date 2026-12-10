@@ -21,6 +21,11 @@
         <span>Show MFE boundaries <kbd>B</kbd></span>
       </label>
 
+      <div class="toggle">
+        <span>Theme <kbd>T</kbd></span>
+        <button type="button" id="theme" title="Switch the shared @shop/ui theme for every MFE"></button>
+      </div>
+
       <nav id="nav"></nav>
 
       <footer>
@@ -28,7 +33,7 @@
           <summary>Runbook</summary>
           <ol id="runbook"></ol>
         </details>
-        <p class="hint">Keys: <kbd>0</kbd>–<kbd>9</kbd> switch · <kbd>R</kbd> reload · <kbd>B</kbd> boundaries<br>(after clicking inside the page, click the sidebar first)</p>
+        <p class="hint">Keys: <kbd>0</kbd>–<kbd>9</kbd> <kbd>U</kbd> switch · <kbd>R</kbd> reload · <kbd>B</kbd> boundaries · <kbd>T</kbd> theme<br>(after clicking inside the page, click the sidebar first)</p>
         <p class="hint">Stop everything:</p>
         <code>lsof -ti tcp:3000,3001,3002,3003,3004,3005,4000,4001,4400 | xargs kill</code>
       </footer>

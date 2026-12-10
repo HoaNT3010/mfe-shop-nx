@@ -1,10 +1,10 @@
 // HTML fragments, one per owning team. A fragment is a piece of HTML with no
 // <html>/<body> wrapper: the SSI gateway (or nginx) pastes it into a page.
-// Rendered on the server for every request; no JavaScript reaches the browser.
+// Rendered on the server for every request; the browser needs no JavaScript to show them.
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const money = (n) => `$${n.toFixed(2)}`;
+import { money } from '@shop/ui/web/format.js'; // the same formatting as every other MFE
 const time = (d) => d.toLocaleTimeString('en-GB', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0');
 
 // A small team label, so the presenter (and ?boundaries=1) can see who owns what.
@@ -43,11 +43,11 @@ export function bestsellers({ assetsUrl }) {
         <figure class="mb-2"><img src="${esc(`${assetsUrl}/${p.image}`)}" alt="${esc(p.name)}" class="tab-image" style="height:140px;object-fit:contain"></figure>
         <div class="d-flex flex-column text-center">
           <h3 class="fs-6 fw-normal">${esc(p.name)}</h3>
-          <div class="d-flex justify-content-center align-items-center gap-2">
-            <del>${money(p.was)}</del>
-            <span class="text-dark fw-semibold">${money(p.price)}</span>
+          <div class="d-flex justify-content-center">
+            <!-- @shop/ui web component; the text inside shows until its JS has run -->
+            <shop-price value="${p.price}" was="${p.was}">${money(p.price)}</shop-price>
           </div>
-          <a href="/" class="btn btn-outline-primary btn-sm rounded-1 mt-3">View in the shop</a>
+          <a href="/" class="ui-btn ui-btn--outline ui-btn--block mt-3">View in the shop</a>
         </div>
       </div>
     </div>`
@@ -63,7 +63,7 @@ export function bestsellers({ assetsUrl }) {
   <div class="row row-cols-2 row-cols-md-4 g-3">
 ${cards}
   </div>
-  <p class="small text-body-secondary mt-3 mb-0">Rendered on the server at <strong data-rendered-at>${time(new Date())}</strong>. Reload the page: this time changes, and there is still no JavaScript on the page.</p>
+  <p class="small text-body-secondary mt-3 mb-0">Rendered on the server at <strong data-rendered-at>${time(new Date())}</strong>. Reload the page: this time changes. The page needs no JavaScript to show it.</p>
 </div>`
   );
 }

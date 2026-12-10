@@ -17,8 +17,11 @@ export default [
         'error',
         {
           depConstraints: [
-            { sourceTag: 'type:app', onlyDependOnLibsWithTags: ['type:lib'] },
+            { sourceTag: 'type:app', onlyDependOnLibsWithTags: ['type:lib', 'type:ui'] },
             { sourceTag: 'type:lib', onlyDependOnLibsWithTags: ['type:lib'] },
+            // The shared UI library is the bottom layer: it knows nothing about apps or
+            // domain contracts, so any team can use it and it never drags business logic along.
+            { sourceTag: 'type:ui', onlyDependOnLibsWithTags: ['type:ui'] },
           ],
         },
       ],

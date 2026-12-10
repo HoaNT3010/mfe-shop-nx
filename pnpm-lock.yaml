@@ -44,6 +44,9 @@ importers:
       '@shop/contracts':
         specifier: workspace:*
         version: link:../../libs/contracts
+      '@shop/ui':
+        specifier: workspace:*
+        version: link:../../libs/ui
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -78,7 +81,11 @@ importers:
 
   apps/deals: {}
 
-  apps/fragments: {}
+  apps/fragments:
+    dependencies:
+      '@shop/ui':
+        specifier: workspace:*
+        version: link:../../libs/ui
 
   apps/portal: {}
 
@@ -87,6 +94,9 @@ importers:
       '@shop/contracts':
         specifier: workspace:*
         version: link:../../libs/contracts
+      '@shop/ui':
+        specifier: workspace:*
+        version: link:../../libs/ui
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -124,6 +134,9 @@ importers:
       '@shop/contracts':
         specifier: workspace:*
         version: link:../../libs/contracts
+      '@shop/ui':
+        specifier: workspace:*
+        version: link:../../libs/ui
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -177,6 +190,12 @@ importers:
         version: 19.3.1(react@19.3.1)
 
   libs/contracts: {}
+
+  libs/ui:
+    devDependencies:
+      react:
+        specifier: ^19.0.0
+        version: 19.2.7
 
 packages:
 
@@ -3188,6 +3207,10 @@ packages:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
     peerDependencies:
       react: ^19.3.1
+
+  react@19.2.7:
+    resolution: {integrity: sha512-HNe9WslTbXmFK8o8cmwgAeJFSBvt1bPdHCVKtaaV+WlAN36mpT4hcRpwbf3fY56ar2oIXzsBpOAiIRHAdY0OlQ==}
+    engines: {node: '>=0.10.0'}
 
   react@19.3.1:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
@@ -7098,6 +7121,8 @@ snapshots:
     dependencies:
       react: 19.3.1
       scheduler: 0.28.0
+
+  react@19.2.7: {}
 
   react@19.3.1: {}
 

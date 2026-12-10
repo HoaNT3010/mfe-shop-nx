@@ -45,7 +45,11 @@ http {
     # Fragment images are loaded by the browser.
     location /assets/ { proxy_pass http://fragments; }
 
-    # Everything else (CSS, images, the shop itself).
-    location / { proxy_pass http://shop; }
+    # Everything else (CSS, images, the shared /ui/ files, the shop itself). The shop's dev
+    # server only answers requests addressed to localhost, so pass that Host on.
+    location / {
+      proxy_pass http://shop;
+      proxy_set_header Host localhost:3000;
+    }
   }
 }

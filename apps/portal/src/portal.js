@@ -10,6 +10,7 @@ const ENTRIES = [
   { section: 'Micro frontends standalone', key: '6', name: 'Shell only', caption: 'Explore team · MF host :3000', url: 'http://localhost:3000', app: 'shell', boundaries: true },
   { section: 'Server-side includes', key: '9', name: 'Our stores (SSI)', caption: 'SSI gateway :3005, via /stores', url: 'http://localhost:4000/stores', app: 'ssi', boundaries: true },
   { section: 'Server-side includes', key: '0', name: 'Fragment server', caption: 'Marketing/Products/Stores · :3004', url: 'http://localhost:3004/fragments/bestsellers', app: 'fragments' },
+  { section: 'Shared UI', key: 'U', name: 'UI gallery (@shop/ui)', caption: 'tokens + shared components · shell /ui.html', url: 'http://localhost:3000/ui.html', app: 'shell' },
   { section: 'Tools', key: '7', name: 'Nx project graph', caption: 'run `npx nx graph --port 4211` first · new tab', url: 'http://localhost:4211', external: true },
   { section: 'Tools', key: '8', name: 'Remote manifests', caption: 'Products mf-manifest.json', url: 'http://localhost:3001/mf-manifest.json' },
 ];
@@ -21,8 +22,12 @@ const RUNBOOK = [
   'DevTools → Network: React downloaded once (shared singleton).',
   'Blog (2): /blog is another Next.js app behind the same domain.',
   'Weekly deals: the iframe MFE, postMessage, spoof test, stop Deals for its fallback.',
+  'Shared UI (U): one library, three ways to share it. Press T: the theme changes in every MFE, nothing rebuilds.',
   'Our stores (9): SSI. View source: one finished page, no JS. Try ?slow=1, then stop the fragment server (0).',
 ];
+
+// The theme cookie must be set on "localhost" to reach the apps (cookies ignore ports, not hosts).
+if (location.hostname === '127.0.0.1') location.replace(location.href.replace('127.0.0.1', 'localhost'));
 
 const stage = document.getElementById('stage');
 const boundariesBox = document.getElementById('boundaries');
@@ -140,9 +145,29 @@ async function refresh() {
 
 boundariesBox.addEventListener('change', reload);
 
+// Theme switch: @shop/ui reads the ui_theme cookie (localhost cookies are shared by every
+// port), so one cookie re-themes the shell, Products, Cart, the Deals iframe and the SSI page.
+const THEMES = ['organic', 'harvest'];
+const themeButton = document.getElementById('theme');
+const currentTheme = () => (document.cookie.match(/(?:^|;\s*)ui_theme=([a-z-]+)/) || [])[1] || 'organic';
+function showTheme() {
+  themeButton.textContent = currentTheme();
+  themeButton.dataset.theme = currentTheme();
+}
+function toggleTheme() {
+  const next = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
+  document.cookie = `ui_theme=${next}; path=/; max-age=31536000; samesite=lax`;
+  showTheme();
+  reload();
+}
+themeButton.addEventListener('click', toggleTheme);
+showTheme();
+
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input[type=text], textarea')) return;
-  if (rows.has(e.key)) select(e.key);
+  const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  if (rows.has(key)) select(key);
+  else if (key === 'T') toggleTheme();
   else if (e.key === 'r' || e.key === 'R') reload();
   else if (e.key === 'b' || e.key === 'B') {
     boundariesBox.checked = !boundariesBox.checked;

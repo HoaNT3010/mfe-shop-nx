@@ -1,0 +1,59 @@
+/* @shop/ui design tokens: the ONE source of truth for the shop's look.
+   Served from a single URL (http://localhost:3000/ui/tokens.css) and linked by the shell,
+   the Deals iframe, the SSI page and the standalone MFE pages. Change a value here and
+   every MFE follows on the next load, without rebuilding any of them.
+   Keep tokens.js in sync (the same values for React code). */
+
+:root {
+  --ui-brand: #6BB252;          /* Organic green */
+  --ui-brand-rgb: 107, 178, 82;
+  --ui-brand-strong: #4e8f39;
+  --ui-brand-contrast: #fff;
+  --ui-accent: #F95F09;         /* sale / discount */
+  --ui-accent-soft: #FFF3E8;
+  --ui-text: #222;
+  --ui-muted: #8a8a8a;
+  --ui-surface: #fff;
+  --ui-border: #ececec;
+  --ui-radius: 8px;
+  --ui-radius-pill: 999px;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 16px;
+  --ui-space-4: 24px;
+  --ui-font: "Inter", "Nunito", Arial, sans-serif;
+}
+
+/* Alternate theme for the demo: set by <html data-theme="harvest">. */
+:root[data-theme="harvest"] {
+  --ui-brand: #D9480F;          /* harvest orange */
+  --ui-brand-rgb: 217, 72, 15;
+  --ui-brand-strong: #a8360a;
+  --ui-accent: #7048E8;
+  --ui-accent-soft: #F1ECFF;
+}
+
+/* Bridge to the template's Bootstrap theme, so existing btn-primary, badges and links
+   follow the tokens too. Load this file AFTER the template's style.css. */
+:root {
+  --bs-primary: var(--ui-brand);
+  --bs-primary-rgb: var(--ui-brand-rgb);
+  --bs-link-color: var(--ui-brand-strong);
+  --bs-link-hover-color: var(--ui-brand);
+}
+.btn-primary {
+  --bs-btn-bg: var(--ui-brand);
+  --bs-btn-border-color: var(--ui-brand);
+  --bs-btn-hover-bg: var(--ui-brand-strong);
+  --bs-btn-hover-border-color: var(--ui-brand-strong);
+  --bs-btn-active-bg: var(--ui-brand-strong);
+  --bs-btn-active-border-color: var(--ui-brand-strong);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--ui-brand);
+  --bs-btn-border-color: var(--ui-brand);
+  --bs-btn-hover-bg: var(--ui-brand);
+  --bs-btn-hover-border-color: var(--ui-brand);
+}
+.text-primary { color: var(--ui-brand) !important; }
+.bg-primary { background-color: var(--ui-brand) !important; }

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en">
+<!-- The shared theme (@shop/ui) is chosen on the server from the ui_theme cookie: no JS, no flash. -->
+<html lang="en" data-theme="<!--# echo var="cookie_ui_theme" default="organic" -->">
   <head>
     <!--
       SSI page template, owned by the Platform team. The lines that look like
@@ -12,6 +13,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="/vendor/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="/style.css">
+    <!-- @shop/ui, shared at runtime from ONE URL: tokens, component CSS, and the <shop-price>
+         web component (progressive enhancement: each one holds a plain price until it runs) -->
+    <link rel="stylesheet" href="/ui/tokens.css">
+    <link rel="stylesheet" href="/ui/components.css">
+    <script type="module" src="/ui/shop-price.js"></script>
     <style>
       .ssi-fallback { border: 1px dashed #ced4da; border-radius: 8px; padding: 12px 16px; color: #6c757d; background: #f8f9fa; }
     </style>
@@ -48,7 +54,7 @@
       <section class="page-owned container-lg pt-4">
         <h1 class="display-6 fw-bold mb-1">Visit us</h1>
         <p class="text-body-secondary mb-0">This page is put together on the server with <strong>Server-Side Includes</strong>.
-          Each block below comes from a different team's server; the browser receives one finished HTML page and runs no JavaScript.</p>
+          Each block below comes from a different team's server; the browser receives one finished HTML page and needs no JavaScript to show it.</p>
       </section>
 
       <!--# include virtual="/fragments/bestsellers" stub="products_down" -->

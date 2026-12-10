@@ -11,6 +11,9 @@
       "type:app",
       "scope:platform",
       "role:ssi-gateway"
+    ],
+    "implicitDependencies": [
+      "@shop/ui"
     ]
   }
 }

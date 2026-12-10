@@ -17,6 +17,7 @@ The template's credit link in the footer must stay; see `apps/shell/public/TEMPL
 | `apps/deals` | Promotions | **iframe** (plain HTML/JS, no framework) | 3003 | The "Weekly deals" block under Best selling products |
 | `apps/fragments` | Marketing, Products, Stores | **SSI** fragment server (plain Node) | 3004 | HTML fragments: promo bar, best sellers, store hours, footer links |
 | `apps/ssi` | Platform | **SSI** gateway (plain Node, nginx-compatible) | 3005 | The "Our stores" page at `/stores`, composed on the server |
+| `libs/ui` | Design System | **Shared UI library** `@shop/ui` (tokens, React primitives, a web component) | via shell `/ui/*` | The look every MFE shares; see Shared UI below |
 | `apps/portal` | (presenter) | Demo tool, not part of the shop | 4400 | Switch between the apps, see which are up, stop/start them |
 
 Bootstrap and Swiper are bundled locally, so the demo works offline.
@@ -41,7 +42,8 @@ Open **http://localhost:4000**. That's the one domain users see.
 **Open http://localhost:4400 first.** The left sidebar lists every app with a live status dot; the selected app fills the rest of the screen.
 
 - Press **0–9** to switch: 1 Shop, 2 Blog zone, 3 Products, 4 Cart, 5 Deals, 6 Shell only, 7 Nx graph (opens a new tab; run
-  `npx nx graph --port 4211` first), 8 the Products `mf-manifest.json`, 9 Our stores (SSI), 0 the SSI fragment server. **R** reloads the frame, **B** toggles MFE boundaries
+  `npx nx graph --port 4211` first), 8 the Products `mf-manifest.json`, 9 Our stores (SSI), 0 the SSI fragment server, **U** the `@shop/ui` gallery. **T** switches the shared theme for every MFE
+  (organic green ↔ harvest orange; the button at the top shows which). **R** reloads the frame, **B** toggles MFE boundaries
   (the shop and shell load with `?boundaries=1`). After clicking inside the page, click the sidebar first: keys go to whichever has focus.
 - **Stop / Start** next to each app: for the outage step, press **Stop** on Products (its dot turns red in about a second), press **R**
   on the Shop to see the fallback, then **Start** (back in about 6 seconds) and **R** again.
@@ -92,7 +94,7 @@ Use an iframe for content you want sealed off (third-party widgets, legacy apps,
 
 7. **SSI: Our stores.** Click **Stores** in the shop header (or press **9** in the portal). http://localhost:4000/stores is composed
    **on the server** from four fragments owned by different teams, then sent to the browser as one finished page.
-   - **View source** (Cmd+Option+U): plain HTML, no `<!--# include -->` left and no `<script>` at all. Reload: the
+   - **View source** (Cmd+Option+U): plain HTML, no `<!--# include -->` left. The only script is the shared `<shop-price>` web component, and every price is already in the HTML before it runs. Reload: the
      "Rendered on the server at …" time changes, so every request is composed fresh.
    - `?boundaries=1` outlines each fragment and its team; the gateway applies it on the server (`<!--# if expr="$arg_boundaries" -->`).
    - DevTools → Network → the `stores` document → Response headers: `X-SSI-Includes` lists each include with its status and time.
@@ -133,6 +135,63 @@ so CSS can still clash.
 | SEO / first paint | Best | Needs SSR to match | Good | Weak for framed content |
 | Failure handling | Timeout + stub per include | Error boundary per slot | The zone's own 404/500 | Ready timeout + fallback |
 
+8. **Shared UI: one library, every MFE.** Press **U** in the portal: the `@shop/ui` gallery (http://localhost:3000/ui.html) shows
+   every token and shared component, and "loaded **1** time(s)".
+   - Press **1** (the shop), then **T**: the theme flips to harvest orange. The shell's buttons, the Products cards, the Cart
+     badge and drawer, the Deals iframe and the SSI page (press **9**) all change. Nothing was rebuilt or redeployed:
+     every MFE reads the same tokens from the same URL. Press **T** again to go back.
+   - DevTools → Console on the shop: `__SHOP_UI__` → `{ copies: 1 }`, although the shell, Products and Cart all import `@shop/ui`.
+     `__FEDERATION__.__SHARE__` shows which MFE provided it (`from: "products"`, whoever loaded first).
+   - Open `libs/ui/web/tokens.css`, change `--ui-radius: 8px` to `24px`, save, reload the shop: every button and card
+     rounds off, in React and non-React MFEs alike. Then run `npx nx show projects --affected --files=libs/ui/web/tokens.css`:
+     every consumer is listed (shell, products, cart, deals, ssi, fragments).
+
+### Shared resources: one UI library, three ways to share it
+
+`libs/ui` (`@shop/ui`, owned by a Design System team) holds what every team should look the same with:
+
+- **Design tokens**: `web/tokens.css`, CSS custom properties (`--ui-brand`, `--ui-accent`, `--ui-radius`, `--ui-space-*`,
+  `--ui-font`), also mapped onto the template's Bootstrap variables, so existing `btn-primary` and links follow them.
+  The same values as a JS object in `tokens.js`, for code that needs a value rather than a class.
+- **React primitives**: `Button`, `Price`, `Badge`, `DiscountBadge`, `Card` (`react/components.jsx`), styled by
+  `web/components.css`. Every class starts with `ui-`, a prefix no team uses, so shared and team CSS never clash.
+- **A web component**: `<shop-price value="15" was="24">` (`web/shop-price.js`). Framework-agnostic, with its CSS inside a
+  shadow root; the `--ui-*` tokens still reach it, because CSS custom properties cross the shadow boundary.
+
+| Path | Who uses it here | How it works | Use it for |
+|---|---|---|---|
+| **1. Package + Module Federation shared singleton** | shell, Products, Cart (React) | `import { Button } from '@shop/ui'`; each `webpack.config.js` lists `'@shop/ui': { singleton: true, requiredVersion: '^1.0.0' }` | React components and logic: one copy at runtime, shared with the same React |
+| **2. Runtime CSS from one URL** | every page: shell, standalone Products/Cart, Deals iframe, SSI page, gallery | The shell serves `libs/ui/web` at `/ui/*`; pages `<link>` `/ui/tokens.css` and `/ui/components.css` | Tokens and themes: change once, every MFE follows on the next load, no rebuild |
+| **3. Web component** | Deals iframe (plain JS), SSI best-sellers fragment, gallery | `<script type="module" src="/ui/shop-price.js">`, then `<shop-price>` in any HTML | Small widgets for MFEs that don't share your framework (or have none) |
+
+**The theme switch** is a cookie, `ui_theme`. Cookies on `localhost` are shared across ports, so the portal (:4400), the
+shop (:4000), the shell (:3000) and the Deals iframe (:3003) all see it (in production: a cookie on `.shop.example`).
+`/ui/theme.js` (in each page's `<head>`, before paint) sets `<html data-theme="harvest">`, and `tokens.css` holds the harvest
+values under `[data-theme="harvest"]`. The SSI page needs no JS for it: its template has
+`<html data-theme="<!--# echo var="cookie_ui_theme" default="organic" -->">`, so the gateway (or nginx, which has the same
+`echo` and `$cookie_` variables) picks the theme on the server. The portal's **T** sets the cookie and reloads the frame.
+
+**When the versions don't match:** a remote built against `@shop/ui@^2` while the page provides 1.0.0 gets a Module
+Federation console warning that the shared singleton's version does not satisfy its requirement,
+and still uses the singleton, which may break it. `strictVersion: true` makes it fail and fall back to its own bundled copy
+instead. Either way, a breaking change in a shared library means every consumer has to move together: that is the price.
+
+**Pitfalls**
+- **Duplicated React / duplicated library**: forget `singleton` (or share React but not `@shop/ui`) and each MFE ships its own
+  copy: a bigger page, and hooks or context that don't work across copies. Check with `__SHOP_UI__.copies` or the Network tab.
+- **Version drift**: teams upgrade at different times. Keep the shared library small and backward compatible, use semver,
+  and let `nx affected` tell you who needs to test a change.
+- **Global CSS leaking**: shared CSS must only use its own prefix (`ui-`) and tokens; never style bare `button` or `h2`.
+  The Deals iframe and the web component's shadow DOM show the two ways to isolate the rest.
+- **Coordinated releases**: a breaking change in `@shop/ui` forces a release of every consumer at once, which is exactly
+  what micro frontends try to avoid. Additive changes only, and deprecate before you remove.
+- **Lint boundary**: `@shop/ui` is tagged `type:ui` and may depend only on `type:ui`. Importing `@shop/contracts` or an
+  app from it fails `nx lint @shop/ui` (try it, then revert).
+
+**Rule of thumb: share tokens and primitives, not business components.** A `Button`, a `Price`, a `Card` layout: yes.
+A `ProductCard` that knows about the cart, or a `CheckoutForm`: no. Those belong to the team that owns the domain, and
+sharing them couples teams' release cycles. Here, `ProductCard` stays in Products and composes `Price`, `Badge` and `Button`.
+
 You can also open each remote on its own (http://localhost:3001, http://localhost:3002). Teams develop without the shell.
 
 ## The Nx part of the demo
@@ -163,12 +222,15 @@ You can also open each remote on its own (http://localhost:3001, http://localhos
    Run `npx nx run cart:lint --skip-nx-cache`. It fails:
    `Projects cannot be imported by a relative or absolute path, and must begin with a npm scope  @nx/enforce-module-boundaries`.
    Apps (`type:app`) may only depend on libraries (`type:lib`), so the only legal route between teams is `@shop/contracts`.
-   Revert with `git checkout -- apps/cart/src/CartBadge.jsx`. `pnpm lint` (`nx run-many -t lint`) lints all six projects.
+   Revert with `git checkout -- apps/cart/src/CartBadge.jsx`. `pnpm lint` (`nx run-many -t lint`) lints every project.
 
 What Nx adds, in files:
 - `nx.json`: `build` and `lint` are cached, `dev`/`start` are `continuous` (long-running servers)
 - `apps/*/package.json` → `"nx"`: tags (`type:app`, `team:*`, `role:*`), build outputs, and on `web` a `dev` that `dependsOn` the four apps it routes to (so `npx nx dev web` alone also works)
 - `libs/contracts`: `@shop/contracts`, the `cart:item-added` event (`publishCartItemAdded`, `onCartItemAdded`), tagged `type:lib`
+- `libs/ui`: `@shop/ui`, the shared UI, tagged `type:ui`. Apps may import it; it may import nothing but `type:ui`.
+  Deals and the SSI gateway use it only by URL, so their `package.json` declares `implicitDependencies: ["@shop/ui"]`
+  to keep them in `nx affected`
 - `eslint.config.mjs`: the `@nx/enforce-module-boundaries` rule and its tag constraints
 - `package.json`: `nx`, `@nx/eslint-plugin`, `eslint`, and `typescript` pinned to 5.9 through `pnpm.overrides`
   (Next would otherwise pull TypeScript 7, which crashes the Nx ESLint plugin). Nx infers targets from each project's
@@ -183,6 +245,7 @@ What Nx adds, in files:
 - `apps/cart/src/store.js`: the Cart team's state, fed only by events
 - `apps/web/next.config.mjs`: zone routing with `rewrites` (+ `fallback` to the shop)
 - `apps/blog/next.config.mjs`: `assetPrefix`
+- `libs/ui`: the shared UI library; `apps/shell/webpack.config.js` copies `libs/ui/web` to `/ui/*`, and `apps/shell/src/galleryBootstrap.jsx` is the gallery
 
 ## Gotcha we hit (good story for the talk)
 

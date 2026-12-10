@@ -12,5 +12,8 @@
       "scope:fragments",
       "role:ssi-fragments"
     ]
+  },
+  "dependencies": {
+    "@shop/ui": "workspace:*"
   }
 }

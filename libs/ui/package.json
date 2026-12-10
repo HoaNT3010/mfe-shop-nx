@@ -1,0 +1,29 @@
+{
+  "name": "@shop/ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared UI for every MFE: design tokens, React primitives and a framework-agnostic web component. Owned by the Design System team.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./tokens": "./tokens.js",
+    "./web/*": "./web/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "react": "^19.0.0"
+  },
+  "nx": {
+    "tags": [
+      "type:ui",
+      "scope:shared"
+    ]
+  }
+}

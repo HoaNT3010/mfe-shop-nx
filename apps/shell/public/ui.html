@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@shop/ui gallery</title>
+    <script src="/ui/theme.js"></script>
+    <link rel="stylesheet" href="/ui/tokens.css">
+    <link rel="stylesheet" href="/ui/components.css">
+    <script type="module" src="/ui/shop-price.js"></script>
+    <style>
+      body { margin: 0; background: #fafafa; color: var(--ui-text); font-family: var(--ui-font); }
+      main { max-width: 1100px; margin: 0 auto; padding: var(--ui-space-4); }
+      header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ui-space-3);
+        border-bottom: 4px solid var(--ui-brand); padding-bottom: var(--ui-space-3); }
+      h1 { margin: 0; font-size: 28px; }
+      h2 { margin: 0 0 4px; font-size: 18px; }
+      section { margin-top: var(--ui-space-4); padding: var(--ui-space-3); background: var(--ui-surface);
+        border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+      .note { margin: 0 0 var(--ui-space-3); color: var(--ui-muted); font-size: 14px; }
+      header .note { margin: 0; }
+      .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
+      .row > .ui-card { width: 240px; }
+      .swatch { display: grid; grid-template-columns: 40px auto; column-gap: var(--ui-space-2); align-items: center; font-size: 13px; }
+      .swatch span { grid-row: span 2; width: 40px; height: 40px; border-radius: var(--ui-radius); border: 1px solid var(--ui-border); }
+      .swatch small { color: var(--ui-muted); }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

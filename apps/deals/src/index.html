@@ -4,6 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Weekly deals (iframe)</title>
+    <!-- The iframe can't see the shop's CSS, but it can link the same shared files -->
+    <!-- @shop/ui, shared at runtime from ONE URL: theme switch, tokens, component CSS -->
+    <script src="http://localhost:3000/ui/theme.js"></script>
+    <link rel="stylesheet" href="http://localhost:3000/ui/tokens.css">
+    <link rel="stylesheet" href="http://localhost:3000/ui/components.css">
+    <script type="module" src="http://localhost:3000/ui/shop-price.js"></script>
     <link rel="stylesheet" href="deals.css">
   </head>
   <body>

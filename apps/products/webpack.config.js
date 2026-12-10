@@ -7,6 +7,10 @@ const { ModuleFederationPlugin } = require('@module-federation/enhanced/webpack'
 const shared = {
   react: { singleton: true, requiredVersion: '^19.0.0' },
   'react-dom': { singleton: true, requiredVersion: '^19.0.0' },
+  // The shared UI library: one copy at runtime, whichever MFE loads first provides it.
+  // A remote built against an incompatible version gets a console warning and still
+  // uses the singleton (strictVersion: true would make it fail instead).
+  '@shop/ui': { singleton: true, requiredVersion: '^1.0.0' },
 };
 
 module.exports = (env, argv) => ({

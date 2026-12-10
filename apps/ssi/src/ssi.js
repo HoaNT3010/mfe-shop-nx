@@ -3,20 +3,25 @@
 //   <!--# include virtual="/path" stub="name" -->   paste the response of /path here
 //   <!--# block name="name" -->...<!--# endblock -->  fallback HTML for a failed include
 //   <!--# if expr="$arg_x" -->...<!--# endif -->     keep the content only when ?x= is set
+//   <!--# echo var="cookie_x" default="y" -->          print a cookie's value, HTML-escaped
 
 const BLOCK = /<!--#\s*block\s+name="([\w-]+)"\s*-->([\s\S]*?)<!--#\s*endblock\s*-->/g;
 const IF_ARG = /<!--#\s*if\s+expr="\$arg_(\w+)"\s*-->([\s\S]*?)<!--#\s*endif\s*-->/g;
+const ECHO = /<!--#\s*echo\s+var="cookie_(\w+)"(?:\s+default="([^"]*)")?\s*-->/g;
 const INCLUDE = /<!--#\s*include\s+virtual="([^"]+)"(?:\s+stub="([\w-]+)")?\s*-->/g;
+
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const DEFAULT_FALLBACK = '<div class="ssi-fallback">This part of the page is unavailable right now.</div>';
 
 /**
  * @param {string} template
- * @param {{ query: URLSearchParams, fetchFragment: (path: string) => Promise<string> }} options
+ * @param {{ query: URLSearchParams, cookies?: Record<string, string>, fetchFragment: (path: string) => Promise<string> }} options
  *   fetchFragment resolves to the fragment's HTML, or rejects if it failed or timed out.
  * @returns {Promise<{ html: string, includes: { path: string, ok: boolean, ms: number, error?: string }[] }>}
  */
-export async function processSsi(template, { query, fetchFragment }) {
+export async function processSsi(template, { query, cookies = {}, fetchFragment }) {
   const blocks = {};
   let html = template.replace(BLOCK, (_, name, body) => {
     blocks[name] = body;
@@ -24,6 +29,8 @@ export async function processSsi(template, { query, fetchFragment }) {
   });
 
   html = html.replace(IF_ARG, (_, arg, body) => (query.get(arg) ? body : ''));
+  // Like nginx's echo (encoding="entity" is its default): a cookie is user input, so escape it.
+  html = html.replace(ECHO, (_, name, fallback = '') => esc(Object.hasOwn(cookies, name) ? cookies[name] : fallback));
 
   // Fetch every include in parallel: the page takes as long as the slowest one (capped by the timeout).
   const found = [...html.matchAll(INCLUDE)];

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { CATALOG, LISTS } from './catalog';
 import { publishCartItemAdded } from '@shop/contracts';
+import { Badge, Button, Price } from '@shop/ui'; // shared UI, a Module Federation singleton
 
 // Demo step 2: change this badge text, save, and refresh the shop.
 // Only the Products MFE rebuilds; the shell is never touched.
 const BADGE = '10% OFF';
-
-const money = (n) => `$${n.toFixed(2)}`;
 
 function Stars() {
   return (
@@ -44,9 +43,8 @@ function ProductCard({ product }) {
             <span>({product.reviews})</span>
           </div>
           <div className="d-flex justify-content-center align-items-center gap-2">
-            {product.oldPrice && <del>{money(product.oldPrice)}</del>}
-            <span className="text-dark fw-semibold">{money(product.price)}</span>
-            <span className="badge border border-dark-subtle rounded-0 fw-normal px-1 fs-7 lh-1 text-body-tertiary">{BADGE}</span>
+            <Price value={product.price} was={product.oldPrice} />
+            <Badge tone="sale">{BADGE}</Badge>
           </div>
           <div className="button-area p-3 pt-0">
             <div className="row g-1 mt-2">
@@ -60,9 +58,9 @@ function ProductCard({ product }) {
                 />
               </div>
               <div className="col-7">
-                <a href="#" className="btn btn-primary rounded-1 p-2 fs-7 btn-cart" onClick={addToCart}>
+                <Button block className="btn-cart" onClick={addToCart}>
                   <svg width="18" height="18"><use xlinkHref="#cart" /></svg> Add to Cart
-                </a>
+                </Button>
               </div>
               <div className="col-2">
                 <a href="#" className="btn btn-outline-dark rounded-1 p-2 fs-6" onClick={(e) => e.preventDefault()}>

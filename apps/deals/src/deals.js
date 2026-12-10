@@ -22,12 +22,19 @@ function el(tag, props = {}, children = []) {
   return node;
 }
 
-const money = (n) => `$${n.toFixed(2)}`;
+// <shop-price> is the shared @shop/ui web component (loaded from the shell's /ui/ URL in
+// index.html). This app has no React and no bundler, and it still uses the shared UI.
+function priceTag(price, was) {
+  const tag = el('shop-price', { textContent: `$${price.toFixed(2)}` }); // shown until the component loads
+  tag.setAttribute('value', price);
+  tag.setAttribute('was', was);
+  return tag;
+}
 const list = document.getElementById('deals');
 
 for (const deal of DEALS) {
   const { sku, name, price, was, image } = deal;
-  const button = el('button', { type: 'button', textContent: 'Add to cart' });
+  const button = el('button', { type: 'button', className: 'ui-btn ui-btn--block', textContent: 'Add to cart' });
   button.addEventListener('click', () => {
     send({ type: 'cart:item-added', item: { sku, name, price, image: new URL(image, location.href).href, qty: 1 } });
     button.textContent = 'Added ✓';
@@ -42,11 +49,7 @@ for (const deal of DEALS) {
     el('li', {}, [
       el('img', { src: image, alt: name }),
       el('h3', { textContent: name }),
-      el('div', {}, [
-        el('span', { className: 'was', textContent: money(was) }),
-        el('span', { className: 'price', textContent: money(price) }),
-        el('span', { className: 'off', textContent: `-${Math.round((1 - price / was) * 100)}%` }),
-      ]),
+      priceTag(price, was),
       button,
     ])
   );

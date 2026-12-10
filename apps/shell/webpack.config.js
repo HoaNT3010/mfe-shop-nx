@@ -8,10 +8,17 @@ const { ModuleFederationPlugin } = require('@module-federation/enhanced/webpack'
 const shared = {
   react: { singleton: true, requiredVersion: '^19.0.0' },
   'react-dom': { singleton: true, requiredVersion: '^19.0.0' },
+  // The shared UI library: one copy at runtime, whichever MFE loads first provides it.
+  // A remote built against an incompatible version gets a console warning and still
+  // uses the singleton (strictVersion: true would make it fail instead).
+  '@shop/ui': { singleton: true, requiredVersion: '^1.0.0' },
 };
 
 module.exports = (env, argv) => ({
-  entry: './src/index.js',
+  entry: {
+    main: './src/index.js',
+    gallery: './src/gallery.js', // the UI gallery page, /ui.html
+  },
   mode: argv.mode || 'development',
   devtool: 'source-map',
   output: {
@@ -51,8 +58,14 @@ module.exports = (env, argv) => ({
       'process.env.DEALS_URL': JSON.stringify(process.env.DEALS_URL || 'http://localhost:3003'),
     }),
     new CopyPlugin({
-      patterns: [{ from: 'public', globOptions: { ignore: ['**/index.html'] } }],
+      patterns: [
+        { from: 'public', globOptions: { ignore: ['**/index.html', '**/ui.html'] } },
+        // Runtime-shared UI: tokens, component CSS, theme switch and the <shop-price> web
+        // component are served from ONE URL, /ui/*, for every MFE (React or not).
+        { from: path.resolve(__dirname, '../../libs/ui/web'), to: 'ui' },
+      ],
     }),
-    new HtmlWebpackPlugin({ template: './public/index.html' }),
+    new HtmlWebpackPlugin({ template: './public/index.html', chunks: ['main'] }),
+    new HtmlWebpackPlugin({ template: './public/ui.html', filename: 'ui.html', chunks: ['gallery'] }),
   ],
 });

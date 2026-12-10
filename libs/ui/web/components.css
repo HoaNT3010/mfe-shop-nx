@@ -1,0 +1,36 @@
+/* @shop/ui component styles. Every class starts with "ui-", a prefix no team uses,
+   so these rules never clash with a team's own CSS (and team CSS never targets them).
+   Built only from the tokens in tokens.css. */
+
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--ui-space-2);
+  padding: var(--ui-space-2) var(--ui-space-3); border: 1px solid var(--ui-brand); border-radius: var(--ui-radius);
+  background: var(--ui-brand); color: var(--ui-brand-contrast); font: 600 14px/1.2 var(--ui-font);
+  cursor: pointer; text-decoration: none; transition: background 0.15s;
+}
+.ui-btn:hover { background: var(--ui-brand-strong); border-color: var(--ui-brand-strong); color: var(--ui-brand-contrast); }
+.ui-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-btn--outline { background: transparent; color: var(--ui-brand); }
+.ui-btn--outline:hover { background: var(--ui-brand); color: var(--ui-brand-contrast); }
+.ui-btn--block { display: flex; width: 100%; }
+.ui-btn--lg { padding: 12px var(--ui-space-4); font-size: 16px; }
+
+.ui-price { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); font-family: var(--ui-font); }
+.ui-price__now { color: var(--ui-text); font-weight: 700; }
+.ui-price__was { color: var(--ui-muted); text-decoration: line-through; font-size: 0.9em; }
+
+.ui-badge {
+  display: inline-block; padding: 2px var(--ui-space-2); border-radius: var(--ui-radius-pill);
+  font: 600 11px/1.4 var(--ui-font); letter-spacing: 0.02em; white-space: nowrap;
+}
+.ui-badge--sale { background: var(--ui-accent-soft); color: var(--ui-accent); }
+.ui-badge--brand { background: var(--ui-brand); color: var(--ui-brand-contrast); }
+.ui-badge--count { background: var(--ui-brand); color: var(--ui-brand-contrast); min-width: 20px; text-align: center; }
+
+.ui-card {
+  display: flex; flex-direction: column; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3);
+  background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: calc(var(--ui-radius) * 1.5);
+  text-align: center; font-family: var(--ui-font);
+}
+.ui-card__image { height: 120px; max-width: 100%; object-fit: contain; }
+.ui-card__title { margin: 0; font-size: 16px; font-weight: 600; color: var(--ui-text); }

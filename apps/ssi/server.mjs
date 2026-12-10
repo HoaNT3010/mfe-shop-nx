@@ -53,7 +53,13 @@ createServer(async (req, res) => {
   if (url.pathname === '/stores' || url.pathname === '/') {
     const started = performance.now();
     const template = await readFile(TEMPLATE, 'utf8');
-    const { html, includes } = await processSsi(template, { query: url.searchParams, fetchFragment });
+    const cookies = Object.fromEntries(
+      (req.headers.cookie || '').split(/;\s*/).filter(Boolean).map((c) => {
+        const at = c.indexOf('=');
+        return at < 0 ? [c, ''] : [c.slice(0, at), c.slice(at + 1)];
+      })
+    );
+    const { html, includes } = await processSsi(template, { query: url.searchParams, cookies, fetchFragment });
     const total = Math.round(performance.now() - started);
 
     for (const i of includes) console.log(`[ssi] ${i.ok ? 'ok  ' : 'FAIL'} ${i.path} ${i.ms}ms${i.error ? ` (${i.error})` : ''}`);
