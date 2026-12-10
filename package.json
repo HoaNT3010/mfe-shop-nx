@@ -2,7 +2,7 @@
   "name": "mfe-shop-nx",
   "private": true,
   "scripts": {
-    "dev": "nx dev web",
+    "dev": "nx run-many -t dev",
     "build": "nx run-many -t build",
     "graph": "nx graph",
     "affected": "nx affected -t build",

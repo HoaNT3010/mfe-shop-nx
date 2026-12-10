@@ -1,0 +1,66 @@
+// Runs inside an iframe, fully isolated from the shop's CSS, JS and React.
+// The only way to talk to the page around it is postMessage.
+
+const ALLOWED_PARENTS = ['http://localhost:3000', 'http://localhost:4000'];
+const parentOrigin = ALLOWED_PARENTS.find((o) => document.referrer.startsWith(o));
+
+const DEALS = [
+  { sku: 'P6', name: 'Fresh Salmon', price: 15, was: 24, image: 'images/product-thumb-6.png' },
+  { sku: 'P11', name: 'Pure Squeezed No Pulp Orange Juice', price: 12, was: 24, image: 'images/product-thumb-11.png' },
+  { sku: 'P14', name: 'Fresh Green Celery', price: 9, was: 24, image: 'images/product-thumb-14.png' },
+  { sku: 'P19', name: 'Sunstar Fresh Melon Juice', price: 14, was: 24, image: 'images/product-thumb-19.png' },
+];
+
+function send(msg) {
+  // Always name the exact target origin, never '*'.
+  if (parentOrigin) window.parent.postMessage(msg, parentOrigin);
+}
+
+function el(tag, props = {}, children = []) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+const money = (n) => `$${n.toFixed(2)}`;
+const list = document.getElementById('deals');
+
+for (const deal of DEALS) {
+  const { sku, name, price, was, image } = deal;
+  const button = el('button', { type: 'button', textContent: 'Add to cart' });
+  button.addEventListener('click', () => {
+    send({ type: 'cart:item-added', item: { sku, name, price, image: new URL(image, location.href).href, qty: 1 } });
+    button.textContent = 'Added ✓';
+    button.classList.add('added');
+    setTimeout(() => {
+      button.textContent = 'Add to cart';
+      button.classList.remove('added');
+    }, 1200);
+  });
+
+  list.append(
+    el('li', {}, [
+      el('img', { src: image, alt: name }),
+      el('h3', { textContent: name }),
+      el('div', {}, [
+        el('span', { className: 'was', textContent: money(was) }),
+        el('span', { className: 'price', textContent: money(price) }),
+        el('span', { className: 'off', textContent: `-${Math.round((1 - price / was) * 100)}%` }),
+      ]),
+      button,
+    ])
+  );
+}
+
+document.getElementById('standalone').hidden = Boolean(parentOrigin);
+
+// An iframe cannot size itself in the parent page.
+// Measure the body, not documentElement.scrollHeight: that is never smaller than
+// the iframe itself, so the frame could grow but never shrink back.
+// Send once now as well: Chrome pauses rendering (and ResizeObserver) in an
+// off-screen cross-origin iframe, and the deals start below the fold.
+const sendHeight = () => send({ type: 'deals:resize', height: Math.ceil(document.body.getBoundingClientRect().height) });
+new ResizeObserver(sendHeight).observe(document.body);
+sendHeight();
+
+send({ type: 'deals:ready' });

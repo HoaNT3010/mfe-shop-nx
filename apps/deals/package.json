@@ -1,0 +1,16 @@
+{
+  "name": "deals",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "lint": "eslint src"
+  },
+  "nx": {
+    "tags": [
+      "type:app",
+      "scope:promotions",
+      "role:iframe"
+    ]
+  }
+}

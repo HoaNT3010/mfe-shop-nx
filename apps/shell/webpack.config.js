@@ -48,6 +48,7 @@ module.exports = (env, argv) => ({
     new webpack.DefinePlugin({
       'process.env.PRODUCTS_URL': JSON.stringify(process.env.PRODUCTS_URL || 'http://localhost:3001'),
       'process.env.CART_URL': JSON.stringify(process.env.CART_URL || 'http://localhost:3002'),
+      'process.env.DEALS_URL': JSON.stringify(process.env.DEALS_URL || 'http://localhost:3003'),
     }),
     new CopyPlugin({
       patterns: [{ from: 'public', globOptions: { ignore: ['**/index.html'] } }],

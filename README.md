@@ -14,6 +14,7 @@ The template's credit link in the footer must stay; see `apps/shell/public/TEMPL
 | `apps/cart` | Checkout | Module Federation remote | 3002 | Cart badge in the header, cart drawer (`./CartBadge`, `./CartDrawer`) |
 | `apps/web` | Platform | Next.js main zone (router) | 4000 | The public domain: `/blog` goes to the blog zone, everything else to the shop |
 | `apps/blog` | Content | Next.js zone | 4001 | `/blog` pages (`assetPrefix: '/blog-static'`) |
+| `apps/deals` | Promotions | **iframe** (plain HTML/JS, no framework) | 3003 | The "Weekly deals" block under Best selling products |
 
 Bootstrap and Swiper are bundled locally, so the demo works offline.
 
@@ -23,7 +24,7 @@ Requires Node 20+ and pnpm (`npm i -g pnpm` or `corepack enable`).
 
 ```bash
 pnpm install
-pnpm dev        # = nx dev web: starts web plus the four apps it needs (shell, products, cart, blog)
+pnpm dev        # = nx run-many -t dev: starts all six apps
 ```
 
 Run one app on its own: `npx nx dev products` (any project name works).
@@ -43,26 +44,55 @@ Open **http://localhost:4000**. That's the one domain users see.
 4. **DevTools → Network.** React is downloaded once, even though three apps use it (shared singleton).
 5. **Click a post in "Our Recent Blog".** `/blog/...` is served by a different Next.js app through the main zone's rewrites, so it's a full page load.
    Inside the blog, links are soft navigations (`next/link`). The **Shop** link is a plain `<a>`, so going back is a full page load.
+6. **The iframe: Weekly deals.** Click **Show MFE boundaries**: the block under Best selling products is labelled *Deals · iframe · :3003*.
+   It is a separate page on another origin, with its own CSS (no Bootstrap, no React).
+   - Click **Add to cart** inside it: the header badge and the cart drawer update, with the deal's image served from :3003.
+     The iframe can't touch the page, so it calls `parent.postMessage(...)` with the shop's exact origin. The shell accepts messages
+     only from `http://localhost:3003`, checks their shape and re-publishes them on `@shop/contracts`, so Cart reacts as usual.
+   - **Spoof test.** In DevTools on the shop page, run
+     `window.postMessage({type:'cart:item-added',item:{sku:'X',name:'Hack',price:1,image:'',qty:1}}, '*')`.
+     Nothing happens: the message comes from :4000, not :3003, and the shell drops it.
+   - **Stop Deals** (kill whatever listens on :3003) and reload. After about 4 seconds the block becomes
+     "Weekly deals are temporarily unavailable" and the rest of the shop works. An iframe gives no reliable load error, so the shell
+     waits for a `deals:ready` message and falls back on a timeout. Bring it back with `npx nx dev deals`.
+   - Open http://localhost:3003 on its own: it explains that there is no shop around it. The page also sends
+     `Content-Security-Policy: frame-ancestors http://localhost:3000 http://localhost:4000`, so no other site can frame it.
+
+### iframe vs Module Federation
+
+| | iframe (Deals) | Module Federation (Products, Cart) |
+|---|---|---|
+| Isolation | Total: CSS, JS, globals, framework, and a separate origin for security | Shared page: CSS and globals can clash (see the `cart` gotcha below) |
+| Tech | Anything that serves HTML | Must agree on the module system and shared libs (React) |
+| Setup | Simple: a URL | Bundler config, shared singletons, manifests |
+| Communication | `postMessage` plumbing, with origin checks both ways | Plain function calls, events and shared state |
+| Layout | The iframe can't size itself: it reports its height | Normal page flow |
+| Cost | No shared React or state, a heavier page, weaker SEO and accessibility | One React, one page |
+
+Use an iframe for content you want sealed off (third-party widgets, legacy apps, payment forms); use Module Federation for parts of one product.
 
 You can also open each remote on its own (http://localhost:3001, http://localhost:3002). Teams develop without the shell.
 
 ## The Nx part of the demo
 
-1. **`npx nx graph`** opens the project graph: five apps and one library.
+1. **`npx nx graph`** opens the project graph: six apps and one library.
    ```
-   products ──▶ @shop/contracts ◀── cart        shell   web   blog   (no edges)
+   products ──▶ @shop/contracts ◀── cart
+                      ▲
+                    shell                     deals   web   blog   (no edges)
    ```
-   The **only** edges are Products and Cart → `@shop/contracts` (`libs/contracts`), the event contract they share.
-   The shell loads Products and Cart at runtime from their `mf-manifest.json`, so there is no build-time edge from shell to
-   either remote, and the two zones are joined only by URL rewrites. That is the micro frontend point, drawn.
+   The **only** edges go to `@shop/contracts` (`libs/contracts`), the event contract: Products and Cart use it, and the shell
+   uses it to forward the Deals iframe's messages. The shell loads Products and Cart at runtime from their `mf-manifest.json`,
+   so there is no build-time edge from shell to either remote; Deals is joined only by a URL in an iframe, and the two zones
+   only by URL rewrites. That is the micro frontend point, drawn.
    Filter by tag in the graph (`type:app`, `type:lib`, `team:*`, `role:host|remote|zone`).
 2. **`npx nx run-many -t build`** builds everything in parallel (about 10s). Run it again: all from cache in well under a second.
 3. **`nx affected`, one team.** Make the runbook's SALE change in `apps/products/src/ProductSection.jsx`, then
    `npx nx show projects --affected` prints only `products`, and `npx nx affected -t build` rebuilds only Products.
    In CI, only the Products team's pipeline would run and deploy.
 4. **`nx affected`, the shared contract.** Change `libs/contracts/index.js` (even just a comment), then
-   `npx nx show projects --affected` prints `@shop/contracts`, `products` and `cart`, and nothing else: the shell, web and blog
-   are untouched. Changing a contract needs both teams; changing an app needs one.
+   `npx nx show projects --affected` prints `@shop/contracts`, `products`, `cart` and `shell`, and nothing else: deals, web and
+   blog are untouched. Changing a contract needs every team that uses it; changing an app needs one.
    Revert with `git checkout -- .` when done. (`affected` compares with git `main`; this folder has its own git repo.)
 5. **Module boundaries.** Add this as line 1 of `apps/cart/src/CartBadge.jsx`, reaching into another team's code:
    ```js
@@ -75,7 +105,7 @@ You can also open each remote on its own (http://localhost:3001, http://localhos
 
 What Nx adds, in files:
 - `nx.json`: `build` and `lint` are cached, `dev`/`start` are `continuous` (long-running servers)
-- `apps/*/package.json` → `"nx"`: tags (`type:app`, `team:*`, `role:*`), build outputs, and on `web` a `dev` that `dependsOn` the other four apps' `dev`
+- `apps/*/package.json` → `"nx"`: tags (`type:app`, `team:*`, `role:*`), build outputs, and on `web` a `dev` that `dependsOn` the four apps it routes to (so `npx nx dev web` alone also works)
 - `libs/contracts`: `@shop/contracts`, the `cart:item-added` event (`publishCartItemAdded`, `onCartItemAdded`), tagged `type:lib`
 - `eslint.config.mjs`: the `@nx/enforce-module-boundaries` rule and its tag constraints
 - `package.json`: `nx`, `@nx/eslint-plugin`, `eslint`, and `typescript` pinned to 5.9 through `pnpm.overrides`
@@ -102,5 +132,8 @@ as globals (`window.cart`), so Module Federation found the SVG instead of the re
 
 - `PRODUCTS_URL`, `CART_URL` (shell): where the remotes' `mf-manifest.json` live (defaults: localhost:3001 / 3002)
 - `BLOG_URL`, `SHOP_URL` (web): where the blog zone and the shop run (defaults: localhost:4001 / 3000)
+- `DEALS_URL` (shell): where the Deals iframe page lives (default: localhost:3003). Its allowed parents are listed in `apps/deals/server.mjs` (CSP) and `apps/deals/src/deals.js`.
 
 Tested with React 19.3, Next.js 16.5, webpack 5.113 and @module-federation/enhanced 2.9.
+
+To stop all six apps: `lsof -ti tcp:3000,3001,3002,3003,4000,4001 | xargs kill`

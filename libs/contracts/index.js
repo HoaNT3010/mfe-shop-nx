@@ -1,5 +1,6 @@
-// The event contract between MFEs: the ONLY code Products and Cart share.
-// Changing this file affects both teams, and `nx affected` shows exactly that.
+// The event contract between MFEs: the ONLY code the teams share (Products and Cart,
+// plus the shell, which forwards the Deals iframe's messages onto it).
+// Changing this file affects all of them, and `nx affected` shows exactly that.
 export const CART_ITEM_ADDED = 'cart:item-added';
 
 /** @param {{ sku: string, name: string, price: number, image: string, qty: number }} item */
