@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "dev": "webpack serve",
-    "build": "webpack --mode production"
+    "build": "webpack --mode production",
+    "lint": "eslint src"
   },
   "dependencies": {
     "react": "^19.0.0",
@@ -22,8 +23,9 @@
   },
   "nx": {
     "tags": [
-      "type:host",
-      "team:explore"
+      "type:app",
+      "team:explore",
+      "role:host"
     ],
     "targets": {
       "build": {

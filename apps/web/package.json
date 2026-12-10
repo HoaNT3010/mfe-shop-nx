@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "next dev -p 4000",
     "build": "next build",
-    "start": "next start -p 4000"
+    "start": "next start -p 4000",
+    "lint": "eslint app"
   },
   "dependencies": {
     "next": "^16.0.0",
@@ -14,8 +15,9 @@
   },
   "nx": {
     "tags": [
-      "type:zone",
-      "team:platform"
+      "type:app",
+      "team:platform",
+      "role:zone"
     ],
     "targets": {
       "build": {

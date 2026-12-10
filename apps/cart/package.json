@@ -3,11 +3,13 @@
   "private": true,
   "scripts": {
     "dev": "webpack serve",
-    "build": "webpack --mode production"
+    "build": "webpack --mode production",
+    "lint": "eslint src"
   },
   "dependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "@shop/contracts": "workspace:*"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
@@ -21,8 +23,9 @@
   },
   "nx": {
     "tags": [
-      "type:remote",
-      "team:checkout"
+      "type:app",
+      "team:checkout",
+      "role:remote"
     ],
     "targets": {
       "build": {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CATALOG, LISTS } from './catalog';
+import { publishCartItemAdded } from '@shop/contracts';
 
 // Demo step 2: change this badge text, save, and refresh the shop.
 // Only the Products MFE rebuilds; the shell is never touched.
@@ -23,13 +24,9 @@ function ProductCard({ product }) {
 
   const addToCart = (e) => {
     e.preventDefault();
-    // Publish a domain event. The Cart MFE listens for it;
-    // Products never imports anything from Cart.
-    window.dispatchEvent(
-      new CustomEvent('cart:item-added', {
-        detail: { sku: product.sku, name: product.name, price: product.price, image: product.image, qty },
-      })
-    );
+    // Publish a domain event through the shared contract in libs/contracts.
+    // The Cart MFE listens for it; Products never imports anything from Cart.
+    publishCartItemAdded({ sku: product.sku, name: product.name, price: product.price, image: product.image, qty });
   };
 
   return (
