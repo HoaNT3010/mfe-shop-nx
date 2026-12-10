@@ -37,7 +37,8 @@ Open **http://localhost:4000**. That's the one domain users see.
    Click **Add to Cart**: the badge on the bag icon and the cart drawer update. Products publishes a `cart:item-added` event,
    Cart listens to it, and neither imports the other. Both use the event contract in `libs/contracts` (`@shop/contracts`).
 2. **Change and redeploy only Products.** In `apps/products/src/ProductSection.jsx`, change `BADGE = '10% OFF'` to `'SALE'` and save.
-   Refresh the shop and every product shows SALE. The shell was never rebuilt.
+   The shop reloads by itself (live reload from the Products dev server) and every product shows SALE. The shell was never rebuilt.
+   (Hot module replacement is off for the remotes: their hot updates would run inside the host page and fail there.)
 3. **Stop the Products app** (kill whatever listens on :3001, or run without it: `npx nx run-many -t dev -p shell cart blog web --exclude-task-dependencies`).
    Refresh: the product sections show a fallback message, and the header, cart and blog keep working. Nx keeps the other four running.
    Bring it back with `npx nx dev products`.

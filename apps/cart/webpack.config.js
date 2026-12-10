@@ -34,6 +34,10 @@ module.exports = (env, argv) => ({
   },
   devServer: {
     port: 3002,
+    // No HMR for a remote: its hot updates run inside the host page, where they fail
+    // ("webpackHotUpdatecart is not a function"). Live reload refreshes the whole page instead.
+    hot: false,
+    liveReload: true,
     headers: { 'Access-Control-Allow-Origin': '*' },
     client: { webSocketURL: 'ws://localhost:3002/ws' },
   },
