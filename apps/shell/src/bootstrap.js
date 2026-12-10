@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerRemotes, loadRemote } from '@module-federation/enhanced/runtime';
-import { publishCartItemAdded } from '@shop/contracts';
+import { onUrlStateChange, publishCartItemAdded, readUrlState, urlWithState, writeUrlState } from '@shop/contracts';
 import ErrorBoundary from './ErrorBoundary';
+import FilterBar from './FilterBar';
 
 // The shell (Explore team) owns the page: header, hero, categories, blog teaser
 // and footer are plain HTML in public/index.html. The slots marked data-mfe are
@@ -39,7 +40,8 @@ function mount(id, name, element, fallback) {
   );
 }
 
-mount('products-best', 'products', <ProductSection title="Best selling products" list="best" />, <Unavailable what="Products" />);
+mount('filter-bar', 'filter bar', <FilterBar />, null);
+mount('products-best', 'products', <ProductSection title="Best selling products" list="best" filterable />, <Unavailable what="Products" />);
 mount('products-featured', 'products', <ProductSection title="Featured products" list="featured" />, <Unavailable what="Products" />);
 mount('products-latest', 'products', <ProductSection title="Just arrived" list="latest" />, <Unavailable what="Products" />);
 mount('cart-badge', 'cart', <CartBadge />, null);
@@ -63,7 +65,20 @@ if (dealsFrame) {
       publishCartItemAdded(msg.item);
     }
   });
-  dealsFrame.src = DEALS_URL;
+  // URL state into the iframe: the category goes in the iframe's own query string, so the
+  // Deals page works exactly as when opened on its own with ?category=..., and needs no
+  // extra message type. Only the category is passed on.
+  // Navigate it with location.replace(), not by setting src: a new src adds an entry to the
+  // TAB's history, and Back would then step through the iframe instead of the shop's filters.
+  const dealsSrc = ({ category }) => urlWithState(DEALS_URL, { category: category ?? null }).href;
+  let currentDealsSrc = dealsSrc(readUrlState());
+  dealsFrame.src = currentDealsSrc;
+  onUrlStateChange((state) => {
+    const next = dealsSrc(state);
+    if (next === currentDealsSrc) return;
+    currentDealsSrc = next;
+    dealsFrame.contentWindow.location.replace(next); // allowed cross-origin: a parent may navigate its frame
+  });
   // An iframe gives no reliable load error, so a timeout is the fallback signal.
   setTimeout(() => {
     if (!ready) {
@@ -72,6 +87,26 @@ if (dealsFrame) {
     }
   }, 4000);
 }
+
+// The template's header search and category carousel write the same URL state.
+const searchForm = document.getElementById('search-form');
+if (searchForm) {
+  const input = searchForm.querySelector('input');
+  input.value = readUrlState().q ?? '';
+  onUrlStateChange((state) => (input.value = state.q ?? ''));
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    writeUrlState({ q: input.value });
+    document.getElementById('filter-bar')?.scrollIntoView({ behavior: 'smooth' });
+  });
+}
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[data-category]');
+  if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return; // let "open in new tab" use the real href
+  e.preventDefault();
+  writeUrlState({ category: link.dataset.category });
+  document.getElementById('filter-bar')?.scrollIntoView({ behavior: 'smooth' });
+});
 
 // Demo aid: outline every micro frontend and the team that owns it.
 const mfeToggle = document.getElementById('mfe-toggle');

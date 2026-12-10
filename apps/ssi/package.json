@@ -13,7 +13,8 @@
       "role:ssi-gateway"
     ],
     "implicitDependencies": [
-      "@shop/ui"
+      "@shop/ui",
+      "@shop/contracts"
     ]
   }
 }

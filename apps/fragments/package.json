@@ -14,6 +14,7 @@
     ]
   },
   "dependencies": {
-    "@shop/ui": "workspace:*"
+    "@shop/ui": "workspace:*",
+    "@shop/contracts": "workspace:*"
   }
 }

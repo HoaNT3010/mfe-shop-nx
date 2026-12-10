@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "main": "index.js",
-  "scripts": { "lint": "eslint ." },
-  "nx": { "tags": ["type:lib", "scope:shared"] }
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "nx": {
+    "tags": [
+      "type:lib",
+      "scope:shared"
+    ]
+  },
+  "type": "module"
 }

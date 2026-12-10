@@ -10,6 +10,7 @@ const ENTRIES = [
   { section: 'Micro frontends standalone', key: '6', name: 'Shell only', caption: 'Explore team · MF host :3000', url: 'http://localhost:3000', app: 'shell', boundaries: true },
   { section: 'Server-side includes', key: '9', name: 'Our stores (SSI)', caption: 'SSI gateway :3005, via /stores', url: 'http://localhost:4000/stores', app: 'ssi', boundaries: true },
   { section: 'Server-side includes', key: '0', name: 'Fragment server', caption: 'Marketing/Products/Stores · :3004', url: 'http://localhost:3004/fragments/bestsellers', app: 'fragments' },
+  { section: 'Shared state', key: 'L', name: 'Deep link: fruits + "apple"', caption: 'URL state · /?category=fruits&q=apple', url: 'http://localhost:4000/?category=fruits&q=apple#filter-bar', app: 'web', boundaries: true },
   { section: 'Shared UI', key: 'U', name: 'UI gallery (@shop/ui)', caption: 'tokens + shared components · shell /ui.html', url: 'http://localhost:3000/ui.html', app: 'shell' },
   { section: 'Tools', key: '7', name: 'Nx project graph', caption: 'run `npx nx graph --port 4211` first · new tab', url: 'http://localhost:4211', external: true },
   { section: 'Tools', key: '8', name: 'Remote manifests', caption: 'Products mf-manifest.json', url: 'http://localhost:3001/mf-manifest.json' },
@@ -22,6 +23,7 @@ const RUNBOOK = [
   'DevTools → Network: React downloaded once (shared singleton).',
   'Blog (2): /blog is another Next.js app behind the same domain.',
   'Weekly deals: the iframe MFE, postMessage, spoof test, stop Deals for its fallback.',
+  'Deep link (L): the URL is the shared state. Filter bar → Products + Deals follow; Back/Forward; Copy link; blog "Shop this post"; Pick up in store → /stores?store=.',
   'Shared UI (U): one library, three ways to share it. Press T: the theme changes in every MFE, nothing rebuilds.',
   'Our stores (9): SSI. View source: one finished page, no JS. Try ?slow=1, then stop the fragment server (0).',
 ];

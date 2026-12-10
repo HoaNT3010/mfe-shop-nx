@@ -42,7 +42,8 @@ Open **http://localhost:4000**. That's the one domain users see.
 **Open http://localhost:4400 first.** The left sidebar lists every app with a live status dot; the selected app fills the rest of the screen.
 
 - Press **0–9** to switch: 1 Shop, 2 Blog zone, 3 Products, 4 Cart, 5 Deals, 6 Shell only, 7 Nx graph (opens a new tab; run
-  `npx nx graph --port 4211` first), 8 the Products `mf-manifest.json`, 9 Our stores (SSI), 0 the SSI fragment server, **U** the `@shop/ui` gallery. **T** switches the shared theme for every MFE
+  `npx nx graph --port 4211` first), 8 the Products `mf-manifest.json`, 9 Our stores (SSI), 0 the SSI fragment server, **U** the `@shop/ui` gallery, **L** a deep link (the shop
+  filtered by the URL, `/?category=fruits&q=apple`). **T** switches the shared theme for every MFE
   (organic green ↔ harvest orange; the button at the top shows which). **R** reloads the frame, **B** toggles MFE boundaries
   (the shop and shell load with `?boundaries=1`). After clicking inside the page, click the sidebar first: keys go to whichever has focus.
 - **Stop / Start** next to each app: for the outage step, press **Stop** on Products (its dot turns red in about a second), press **R**
@@ -192,6 +193,63 @@ instead. Either way, a breaking change in a shared library means every consumer 
 A `ProductCard` that knows about the cart, or a `CheckoutForm`: no. Those belong to the team that owns the domain, and
 sharing them couples teams' release cycles. Here, `ProductCard` stays in Products and composes `Price`, `Badge` and `Button`.
 
+9. **Sharing data through the URL.** On the shop, use the **Shop by** bar above Best selling products (or press **L** in the portal).
+   - Click **Fruits & veg**, type `apple`, pick **Name A–Z**: the address bar changes (`/?category=fruits&q=apple&sort=name`),
+     the Products MFE filters and sorts, and the Deals iframe shows only fruit deals. The filter bar is in the shell and never
+     imports Products; both only read and write the URL through `@shop/contracts`.
+   - **Back** and **Forward** step through the filters. Typing used `replaceState`, so the search is one step, not one per key.
+   - **Copy link**, open it in a new tab (or reload): the same view. The header search and the category carousel write the same state.
+   - Go to **Blog** → a post → **Shop this post**: a plain link into another zone, `/?category=fruits&q=apple`, and the shop opens filtered.
+   - **Pick up in store: Hanoi** goes to `/stores?store=hanoi`: the SSI page highlights Hanoi, decided on the server.
+   - Try `/?category=<script>&sort=evil`: unknown values are ignored, and free text is shown as text.
+
+### Sharing data through the URL
+
+The URL is the one piece of state no MFE owns privately: every MFE can read it, in the browser and on the server, and it
+survives a reload, a copied link and the back button. `libs/contracts/url-state.js` is its contract:
+
+- `URL_PARAMS` registers each shared param with its **owner** (the team that writes it) and its allowed values:
+  `category` and `sort` (allowlists), `q` (free text, 40 characters, no `<>`), `store` (allowlist). A param must be registered
+  before anyone uses it; `urlWithState` throws on an unknown name.
+- `readUrlState(search?)` returns only valid values; it works in the browser and in Node (the fragment server uses it).
+- `writeUrlState(patch, { replace })` merges the patch, drops empty and invalid values, lets `URLSearchParams` encode,
+  calls `pushState` (or `replaceState`), then dispatches `url-state:changed`.
+- `onUrlStateChange(handler)` fires on that event and on `popstate` (Back/Forward).
+
+| Integration | Who writes | Who reads | How the value travels |
+|---|---|---|---|
+| Module Federation (same page) | Shell: filter bar, header search, category carousel | Products (`ProductSection filterable`) | `history.pushState` + the `url-state:changed` event, through `@shop/contracts` |
+| iframe | Shell | Deals | The category goes into the iframe's own query string (`:3003/?category=fruits`), so Deals works the same standalone. Changed with `contentWindow.location.replace()`: setting `src` would add entries to the tab's history, and Back would step through the iframe |
+| Multi-Zones | Blog zone | Shop | A plain `<a href="/?category=fruits&q=apple">` built with `urlWithState`: a full page load into the other zone |
+| SSI | Shop links to `/stores?store=hanoi` | Fragment server, on the server | The template passes the arg on: `<!--# include virtual="/fragments/store-hours?store=$arg_store" -->` (nginx does the same) |
+
+**Use the URL for** navigation state: filters, search, sort, the selected item or tab, pagination, deep links. Anything that should
+survive a reload, be shareable or bookmarkable, or be read on the server.
+**Don't use it for** secrets or tokens, personal data (URLs end up in logs, history and Referer headers), large data, values that
+change many times a second, or the cart (that is user state: the Cart's own store, fed by events).
+
+**Pitfalls**
+- **Ownership and name collisions**: two teams using `?type=` for different things. Register every param, with an owner, in the
+  contract (or namespace them, `deals.page`). Leave params you don't own alone: the helpers only touch registered names, so
+  `?boundaries=1` and `?theme=` pass through.
+- **It is user input**: validate against allowlists, cap lengths, render as text. `?category=<script>` here is simply ignored.
+- **Encoding**: build URLs with `URL`/`URLSearchParams`, never by string concatenation. On the server, pass values on encoded,
+  so `?store=hanoi%26x%3D1` can't add a param to the fragment request.
+- **Length limits**: keep it short (a few hundred characters); browsers, proxies and CDNs cut long URLs.
+- **History**: `pushState` for deliberate steps (a chip, a sort), `replaceState` while typing; and mind iframe navigations (above).
+- **Server and client in sync**: the server (SSI, SSR) and the browser must parse the same params the same way. Here both use
+  `readUrlState`, so they cannot disagree.
+
+**The channels in this demo, side by side**
+
+| Channel | Example here | Scope | Survives reload / shareable | Good for |
+|---|---|---|---|---|
+| URL | filters, search, sort, store | Every MFE, every zone, the server | Yes / yes | Navigation state, deep links |
+| Custom events (`@shop/contracts`) | `cart:item-added` | MFEs in one page | No | "Something happened" between MFEs |
+| A team's own store | the Cart's items | One MFE | Only if it persists itself | State one team owns |
+| `postMessage` | Deals → shell, add to cart | Page ↔ iframe | No | Talking across origins |
+| Cookie | `ui_theme` | Every port of the domain, and the server | Yes / no | Preferences the server needs too |
+
 You can also open each remote on its own (http://localhost:3001, http://localhost:3002). Teams develop without the shell.
 
 ## The Nx part of the demo
@@ -227,7 +285,8 @@ You can also open each remote on its own (http://localhost:3001, http://localhos
 What Nx adds, in files:
 - `nx.json`: `build` and `lint` are cached, `dev`/`start` are `continuous` (long-running servers)
 - `apps/*/package.json` → `"nx"`: tags (`type:app`, `team:*`, `role:*`), build outputs, and on `web` a `dev` that `dependsOn` the four apps it routes to (so `npx nx dev web` alone also works)
-- `libs/contracts`: `@shop/contracts`, the `cart:item-added` event (`publishCartItemAdded`, `onCartItemAdded`), tagged `type:lib`
+- `libs/contracts`: `@shop/contracts`, the `cart:item-added` event (`publishCartItemAdded`, `onCartItemAdded`) and the URL
+  contract (`url-state.js`: `readUrlState`, `writeUrlState`, `onUrlStateChange`), tagged `type:lib`
 - `libs/ui`: `@shop/ui`, the shared UI, tagged `type:ui`. Apps may import it; it may import nothing but `type:ui`.
   Deals and the SSI gateway use it only by URL, so their `package.json` declares `implicitDependencies: ["@shop/ui"]`
   to keep them in `nx affected`

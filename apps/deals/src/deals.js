@@ -5,11 +5,20 @@ const ALLOWED_PARENTS = ['http://localhost:3000', 'http://localhost:4000'];
 const parentOrigin = ALLOWED_PARENTS.find((o) => document.referrer.startsWith(o));
 
 const DEALS = [
-  { sku: 'P6', name: 'Fresh Salmon', price: 15, was: 24, image: 'images/product-thumb-6.png' },
-  { sku: 'P11', name: 'Pure Squeezed No Pulp Orange Juice', price: 12, was: 24, image: 'images/product-thumb-11.png' },
-  { sku: 'P14', name: 'Fresh Green Celery', price: 9, was: 24, image: 'images/product-thumb-14.png' },
-  { sku: 'P19', name: 'Sunstar Fresh Melon Juice', price: 14, was: 24, image: 'images/product-thumb-19.png' },
+  { sku: 'P6', category: 'meat-fish', name: 'Fresh Salmon', price: 15, was: 24, image: 'images/product-thumb-6.png' },
+  { sku: 'P11', category: 'drinks', name: 'Pure Squeezed No Pulp Orange Juice', price: 12, was: 24, image: 'images/product-thumb-11.png' },
+  { sku: 'P14', category: 'fruits', name: 'Fresh Green Celery', price: 9, was: 24, image: 'images/product-thumb-14.png' },
+  { sku: 'P19', category: 'drinks', name: 'Sunstar Fresh Melon Juice', price: 14, was: 24, image: 'images/product-thumb-19.png' },
 ];
+
+// URL state: the shop puts the shared category in this page's own query string
+// (src="http://localhost:3003/?category=drinks"), and the same link works standalone.
+// No bundler here, so the allowlist is copied from CATEGORIES in libs/contracts/url-state.js.
+// The URL is user input: anything not on the list is ignored.
+const CATEGORY_IDS = ['fruits', 'bakery', 'dairy', 'drinks', 'pantry', 'meat-fish'];
+const askedCategory = new URLSearchParams(location.search).get('category');
+const category = CATEGORY_IDS.includes(askedCategory) ? askedCategory : null;
+const shown = category ? DEALS.filter((d) => d.category === category) : DEALS;
 
 function send(msg) {
   // Always name the exact target origin, never '*'.
@@ -32,7 +41,7 @@ function priceTag(price, was) {
 }
 const list = document.getElementById('deals');
 
-for (const deal of DEALS) {
+for (const deal of shown) {
   const { sku, name, price, was, image } = deal;
   const button = el('button', { type: 'button', className: 'ui-btn ui-btn--block', textContent: 'Add to cart' });
   button.addEventListener('click', () => {
@@ -56,6 +65,8 @@ for (const deal of DEALS) {
 }
 
 document.getElementById('standalone').hidden = Boolean(parentOrigin);
+document.getElementById('none').hidden = shown.length > 0;
+if (category) document.getElementById('filter').textContent = `category: ${category}`;
 
 // An iframe cannot size itself in the parent page.
 // Measure the body, not documentElement.scrollHeight: that is never smaller than

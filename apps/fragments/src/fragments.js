@@ -5,6 +5,7 @@
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 import { money } from '@shop/ui/web/format.js'; // the same formatting as every other MFE
+import { readUrlState } from '@shop/contracts'; // the same URL contract (and validation) as the browser MFEs
 const time = (d) => d.toLocaleTimeString('en-GB', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0');
 
 // A small team label, so the presenter (and ?boundaries=1) can see who owns what.
@@ -69,17 +70,20 @@ ${cards}
 }
 
 const STORES = [
-  { city: 'Ho Chi Minh City', address: '12 Nguyen Hue, District 1', open: 7, close: 22 },
-  { city: 'Hanoi', address: '45 Hang Bai, Hoan Kiem', open: 8, close: 21 },
-  { city: 'Da Nang', address: '88 Bach Dang, Hai Chau', open: 8, close: 20 },
+  { id: 'hcmc', city: 'Ho Chi Minh City', address: '12 Nguyen Hue, District 1', open: 7, close: 22 },
+  { id: 'hanoi', city: 'Hanoi', address: '45 Hang Bai, Hoan Kiem', open: 8, close: 21 },
+  { id: 'danang', city: 'Da Nang', address: '88 Bach Dang, Hai Chau', open: 8, close: 20 },
 ];
 
-export function storeHours({ now = new Date() } = {}) {
+// ?store=hanoi (from the shop's "Pick up in store" links) highlights that store, on the server.
+export function storeHours({ now = new Date(), query = new URLSearchParams() } = {}) {
   const hour = now.getHours() + now.getMinutes() / 60;
+  const { store } = readUrlState(query); // invalid or unknown values come back as undefined
   const rows = STORES.map((s) => {
     const isOpen = hour >= s.open && hour < s.close;
-    return `<li class="list-group-item d-flex justify-content-between align-items-center gap-3">
-      <div><strong>${esc(s.city)}</strong><div class="small text-body-secondary">${esc(s.address)}</div></div>
+    const picked = s.id === store;
+    return `<li class="list-group-item d-flex justify-content-between align-items-center gap-3${picked ? ' list-group-item-success' : ''}"${picked ? ' data-selected-store aria-current="true"' : ''}>
+      <div><strong>${esc(s.city)}</strong>${picked ? ' <span class="ui-badge ui-badge--brand">Your pickup store</span>' : ''}<div class="small text-body-secondary">${esc(s.address)}</div></div>
       <div class="text-end"><div>${String(s.open).padStart(2, '0')}:00–${s.close}:00</div>
         <span class="badge ${isOpen ? 'text-bg-success' : 'text-bg-secondary'}">${isOpen ? 'Open now' : 'Closed'}</span></div>
     </li>`;

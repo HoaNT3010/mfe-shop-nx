@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const FRAGMENTS = {
   '/fragments/header': () => header(),
   '/fragments/bestsellers': () => bestsellers({ assetsUrl: `${PUBLIC_URL}/assets` }),
-  '/fragments/store-hours': () => storeHours(),
+  '/fragments/store-hours': (query) => storeHours({ query }),
   '/fragments/footer': () => footer(),
   '/fragments/slow': async () => {
     await sleep(3000); // demo: slower than the gateway's 1s include timeout
@@ -27,14 +27,17 @@ const FRAGMENTS = {
 
 createServer(async (req, res) => {
   let pathname;
+  let query = new URLSearchParams();
   try {
-    pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    const url = new URL(req.url, 'http://localhost');
+    query = url.searchParams;
+    pathname = decodeURIComponent(url.pathname);
   } catch {
     pathname = null; // malformed URL such as "/%": answer 404, never crash
   }
 
   if (req.method === 'GET' && pathname && Object.hasOwn(FRAGMENTS, pathname)) {
-    const html = await FRAGMENTS[pathname]();
+    const html = await FRAGMENTS[pathname](query);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(html);
     return;

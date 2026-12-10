@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { CATALOG, LISTS } from './catalog';
-import { publishCartItemAdded } from '@shop/contracts';
+import { CATEGORIES, SORTS, onUrlStateChange, publishCartItemAdded, readUrlState, writeUrlState } from '@shop/contracts';
 import { Badge, Button, Price } from '@shop/ui'; // shared UI, a Module Federation singleton
 
 // Demo step 2: change this badge text, save, and refresh the shop.
@@ -75,18 +75,60 @@ function ProductCard({ product }) {
   );
 }
 
+// The shared URL state (category, q, sort), read through the contract in @shop/contracts.
+// Products never imports the filter bar: whoever writes the URL, this re-renders.
+// The snapshot is cached per query string, as useSyncExternalStore needs a stable value.
+let cache = { search: null, state: {} };
+function urlSnapshot() {
+  if (cache.search !== location.search) cache = { search: location.search, state: readUrlState() };
+  return cache.state;
+}
+const useUrlState = () => useSyncExternalStore(onUrlStateChange, urlSnapshot);
+
+const SORTERS = {
+  'price-asc': (a, b) => a.price - b.price,
+  'price-desc': (a, b) => b.price - a.price,
+  name: (a, b) => a.name.localeCompare(b.name),
+};
+
+function applyUrlState(items, { category, q, sort }) {
+  let result = items;
+  if (category) result = result.filter((p) => p.category === category);
+  if (q) result = result.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
+  if (sort) result = [...result].sort(SORTERS[sort]);
+  return result;
+}
+
 // Exposed module: the shell decides where a section goes and which list it shows.
-export default function ProductSection({ title, list = 'best' }) {
-  const items = LISTS[list].map((sku) => CATALOG.find((p) => p.sku === sku)).filter(Boolean);
+// With `filterable`, the section follows the URL state: it searches the whole catalog.
+export default function ProductSection({ title, list = 'best', filterable = false }) {
+  const urlState = useUrlState();
+  const filtering = filterable && Boolean(urlState.category || urlState.q || urlState.sort);
+  const listed = LISTS[list].map((sku) => CATALOG.find((p) => p.sku === sku)).filter(Boolean);
+  const items = filtering ? applyUrlState(CATALOG, urlState) : listed;
+  const summary = [
+    urlState.category && CATEGORIES[urlState.category],
+    urlState.q && `“${urlState.q}”`,
+    urlState.sort && SORTS[urlState.sort].toLowerCase(),
+  ].filter(Boolean);
+
   return (
-    <section className="pb-5">
+    <section className="pb-5" data-filtering={filtering ? 'true' : undefined}>
       <div className="container-lg">
         <div className="section-header d-flex flex-wrap justify-content-between my-4">
-          <h2 className="section-title">{title}</h2>
+          <h2 className="section-title">
+            {filtering ? `${items.length} product${items.length === 1 ? '' : 's'}` : title}
+            {filtering && <small className="fs-6 fw-normal text-body-secondary ms-2">{summary.join(' · ')}</small>}
+          </h2>
           <div className="d-flex align-items-center">
-            <a href="#" className="btn btn-primary rounded-1">View All</a>
+            {filtering ? (
+              <Button variant="outline" onClick={() => writeUrlState({ category: null, q: null, sort: null })}>Clear filters</Button>
+            ) : (
+              <a href="#" className="btn btn-primary rounded-1">View All</a>
+            )}
           </div>
         </div>
+        {items.length === 0 && <p className="text-body-secondary">No products match these filters.</p>}
         <div className="product-grid row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-3 row-cols-xl-4 row-cols-xxl-5">
           {items.map((p) => <ProductCard key={p.sku} product={p} />)}
         </div>

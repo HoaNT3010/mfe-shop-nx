@@ -1,4 +1,4 @@
-// The event contract between MFEs: the ONLY code the teams share (Products and Cart,
+// The contracts between MFEs: the ONLY domain code the teams share (Products and Cart,
 // plus the shell, which forwards the Deals iframe's messages onto it).
 // Changing this file affects all of them, and `nx affected` shows exactly that.
 export const CART_ITEM_ADDED = 'cart:item-added';
@@ -14,3 +14,6 @@ export function onCartItemAdded(handler) {
   window.addEventListener(CART_ITEM_ADDED, listener);
   return () => window.removeEventListener(CART_ITEM_ADDED, listener);
 }
+
+// The URL contract: shared query params (category, q, sort, store), see url-state.js.
+export * from './url-state.js';
