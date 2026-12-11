@@ -37,6 +37,16 @@ Run one app on its own: `npx nx dev products` (any project name works).
 
 Open **http://localhost:4000**. That's the one domain users see.
 
+## Architecture
+
+![mfe-shop-nx architecture](docs/architecture.png)
+
+[docs/architecture.svg](docs/architecture.svg) (vector). Users only see **localhost:4000**: the Next.js main zone rewrites `/blog`,
+`/stores`, `/auth/*` and `/api/*` to their apps and falls back to the shell for everything else. In the browser the shell
+loads the Products and Cart remotes from their `mf-manifest.json` and frames the Deals page; the SSI gateway composes
+Our stores from the fragment server on the server. The auth service holds the session (HttpOnly cookie), and every backend
+asks it `/auth/me`. Teams share only `@shop/contracts` and `@shop/ui`.
+
 ## Demo runbook
 
 ### Demo portal
