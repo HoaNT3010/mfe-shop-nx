@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerRemotes, loadRemote } from '@module-federation/enhanced/runtime';
-import { onUrlStateChange, publishCartItemAdded, readUrlState, urlWithState, writeUrlState } from '@shop/contracts';
+import { getSession, onAuthChange, onUrlStateChange, publishCartItemAdded, readUrlState, urlWithState, writeUrlState } from '@shop/contracts';
 import ErrorBoundary from './ErrorBoundary';
 import FilterBar from './FilterBar';
+import AccountMenu from './AccountMenu';
 
 // The shell (Explore team) owns the page: header, hero, categories, blog teaser
 // and footer are plain HTML in public/index.html. The slots marked data-mfe are
@@ -40,7 +41,16 @@ function mount(id, name, element, fallback) {
   );
 }
 
+mount('account-menu', 'account', <AccountMenu />, null);
 mount('filter-bar', 'filter bar', <FilterBar />, null);
+getSession(); // ask once who is signed in; every MFE then hears auth:changed
+
+// Back from the sign-in page with #cart (the Cart's checkout sends guests there): reopen the cart.
+if (location.hash === '#cart') {
+  const openCart = () => window.bootstrap?.Offcanvas.getOrCreateInstance('#offcanvasCart').show();
+  if (document.readyState === 'complete') openCart();
+  else window.addEventListener('load', openCart);
+}
 mount('products-best', 'products', <ProductSection title="Best selling products" list="best" filterable />, <Unavailable what="Products" />);
 mount('products-featured', 'products', <ProductSection title="Featured products" list="featured" />, <Unavailable what="Products" />);
 mount('products-latest', 'products', <ProductSection title="Just arrived" list="latest" />, <Unavailable what="Products" />);
@@ -79,6 +89,9 @@ if (dealsFrame) {
     currentDealsSrc = next;
     dealsFrame.contentWindow.location.replace(next); // allowed cross-origin: a parent may navigate its frame
   });
+  // Sign-in or sign-out: reload the Deals page so it asks ITS backend again. Nothing about
+  // the user is sent to it: its server reads the same session cookie (see apps/deals/server.mjs).
+  onAuthChange(() => dealsFrame.contentWindow.location.replace(currentDealsSrc));
   // An iframe gives no reliable load error, so a timeout is the fallback signal.
   setTimeout(() => {
     if (!ready) {

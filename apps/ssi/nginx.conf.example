@@ -39,7 +39,18 @@ http {
       proxy_connect_timeout 1s;
       proxy_read_timeout 1s;
       proxy_send_timeout 1s;
+      proxy_set_header Cookie "";    # public fragments never see the visitor's session
       # Optional: cache fragments separately, e.g. store hours for 60s, best sellers not at all.
+    }
+
+    # The one personalised fragment: it gets the session cookie and is never cached.
+    location = /fragments/greeting {
+      internal;
+      proxy_pass http://fragments;
+      proxy_read_timeout 1s;
+      proxy_set_header Cookie $http_cookie;
+      proxy_no_cache 1;
+      proxy_cache_bypass 1;
     }
 
     # Fragment images are loaded by the browser.

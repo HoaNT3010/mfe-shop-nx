@@ -33,7 +33,9 @@
               "shell",
               "products",
               "cart",
-              "blog"
+              "blog",
+              "auth",
+              "shop-api"
             ],
             "target": "dev"
           }

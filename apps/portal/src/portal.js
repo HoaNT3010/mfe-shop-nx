@@ -11,6 +11,8 @@ const ENTRIES = [
   { section: 'Server-side includes', key: '9', name: 'Our stores (SSI)', caption: 'SSI gateway :3005, via /stores', url: 'http://localhost:4000/stores', app: 'ssi', boundaries: true },
   { section: 'Server-side includes', key: '0', name: 'Fragment server', caption: 'Marketing/Products/Stores · :3004', url: 'http://localhost:3004/fragments/bestsellers', app: 'fragments' },
   { section: 'Shared state', key: 'L', name: 'Deep link: fruits + "apple"', caption: 'URL state · /?category=fruits&q=apple', url: 'http://localhost:4000/?category=fruits&q=apple#filter-bar', app: 'web', boundaries: true },
+  { section: 'Authorization', key: 'S', name: 'Sign-in page', caption: 'auth service :3007, via /auth/login', url: 'http://localhost:4000/auth/login?returnTo=%2F', app: 'auth' },
+  { section: 'Authorization', key: 'O', name: 'My orders API (JSON)', caption: 'shop API :3008 · 401 as a guest', url: 'http://localhost:4000/api/orders', app: 'shop-api' },
   { section: 'Shared UI', key: 'U', name: 'UI gallery (@shop/ui)', caption: 'tokens + shared components · shell /ui.html', url: 'http://localhost:3000/ui.html', app: 'shell' },
   { section: 'Tools', key: '7', name: 'Nx project graph', caption: 'run `npx nx graph --port 4211` first · new tab', url: 'http://localhost:4211', external: true },
   { section: 'Tools', key: '8', name: 'Remote manifests', caption: 'Products mf-manifest.json', url: 'http://localhost:3001/mf-manifest.json' },
@@ -24,6 +26,7 @@ const RUNBOOK = [
   'Blog (2): /blog is another Next.js app behind the same domain.',
   'Weekly deals: the iframe MFE, postMessage, spoof test, stop Deals for its fallback.',
   'Deep link (L): the URL is the shared state. Filter bar → Products + Deals follow; Back/Forward; Copy link; blog "Shop this post"; Pick up in store → /stores?store=.',
+  'Authorization: A cycles guest → Luke (customer) → Sam (staff). Staff see Edit price; ?forceStaffUi=1 shows it to Luke too, and the API answers 403.',
   'Shared UI (U): one library, three ways to share it. Press T: the theme changes in every MFE, nothing rebuilds.',
   'Our stores (9): SSI. View source: one finished page, no JS. Try ?slow=1, then stop the fragment server (0).',
 ];
@@ -165,11 +168,52 @@ function toggleTheme() {
 themeButton.addEventListener('click', toggleTheme);
 showTheme();
 
+// Identity switch for the demo: posts the auth service's own sign-in (or sign-out) form
+// into the stage frame, exactly as its login page would. The portal never sees the session:
+// the cookie is HttpOnly, so it only remembers which identity it picked last.
+const SHOP = 'http://localhost:4000';
+const IDENTITIES = [
+  { key: 'guest', label: 'guest' },
+  { key: 'customer', label: 'Luke · customer' },
+  { key: 'staff', label: 'Sam · staff' },
+];
+const identityButton = document.getElementById('identity');
+const identity = () => localStorage.getItem('portal:identity') || 'guest';
+function showIdentity() {
+  identityButton.textContent = IDENTITIES.find((i) => i.key === identity())?.label ?? 'guest';
+  identityButton.dataset.identity = identity();
+}
+function stagePath() {
+  try {
+    const url = new URL(stage.src);
+    if (url.origin === SHOP && !url.pathname.startsWith('/auth/')) return url.pathname + url.search + url.hash;
+  } catch {
+    // no page yet
+  }
+  return '/';
+}
+function cycleIdentity() {
+  const next = IDENTITIES[(IDENTITIES.findIndex((i) => i.key === identity()) + 1) % IDENTITIES.length].key;
+  const form = el('form', { method: 'post', action: `${SHOP}/auth/${next === 'guest' ? 'logout' : 'login'}`, target: 'stage' }, [
+    el('input', { type: 'hidden', name: 'user', value: next }),
+    el('input', { type: 'hidden', name: 'returnTo', value: stagePath() }),
+  ]);
+  if (!stage.src.startsWith(SHOP)) select('1');
+  document.body.append(form);
+  form.submit();
+  form.remove();
+  localStorage.setItem('portal:identity', next);
+  showIdentity();
+}
+identityButton.addEventListener('click', cycleIdentity);
+showIdentity();
+
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input[type=text], textarea')) return;
   const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
   if (rows.has(key)) select(key);
   else if (key === 'T') toggleTheme();
+  else if (key === 'A') cycleIdentity();
   else if (e.key === 'r' || e.key === 'R') reload();
   else if (e.key === 'b' || e.key === 'B') {
     boundariesBox.checked = !boundariesBox.checked;

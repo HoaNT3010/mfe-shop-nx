@@ -126,3 +126,18 @@ export function slow() {
     `<div class="alert alert-info mb-0">Live stock levels (this fragment takes 3 seconds to render).</div>`
   );
 }
+
+// Personalised: depends on who is signed in, so it is NEVER cached (Cache-Control: private,
+// no-store), and it is the only fragment the gateway sends the session cookie to.
+export function greeting({ user }) {
+  return wrap(
+    'Greeting',
+    'Accounts team · personalised, never cached',
+    `<div class="container-lg pt-3"><div class="d-flex flex-wrap align-items-center gap-2 p-3 rounded-3 bg-success-subtle" data-greeting>
+  ${user
+    ? `<strong>Hello, ${esc(user.name)}!</strong> <span>Your member prices apply in every store.</span>`
+    : `<strong>Hello!</strong> <span><a href="/auth/login?returnTo=%2Fstores">Sign in</a> to see your member prices.</span>`}
+  ${label('Accounts team · personalised')}
+</div></div>`
+  );
+}

@@ -24,6 +24,12 @@ importers:
         specifier: ~5.9.0
         version: 5.9.3
 
+  apps/auth:
+    dependencies:
+      '@shop/contracts':
+        specifier: workspace:*
+        version: link:../../libs/contracts
+
   apps/blog:
     dependencies:
       '@shop/contracts':
@@ -177,6 +183,12 @@ importers:
       webpack-dev-server:
         specifier: ^5.2.0
         version: 5.2.7(webpack-cli@6.0.1)(webpack@5.113.0)
+
+  apps/shop-api:
+    dependencies:
+      '@shop/contracts':
+        specifier: workspace:*
+        version: link:../../libs/contracts
 
   apps/ssi: {}
 

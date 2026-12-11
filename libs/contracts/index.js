@@ -17,3 +17,6 @@ export function onCartItemAdded(handler) {
 
 // The URL contract: shared query params (category, q, sort, store), see url-state.js.
 export * from './url-state.js';
+
+// The auth contract: session, permissions and auth:changed, see auth.js. No tokens.
+export * from './auth.js';

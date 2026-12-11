@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bestsellers, footer, header, slow, storeHours } from './src/fragments.js';
+import { bestsellers, footer, greeting, header, slow, storeHours } from './src/fragments.js';
 
 const PORT = 3004;
 const HOST = '127.0.0.1';
@@ -13,12 +13,34 @@ const HOST = '127.0.0.1';
 const PUBLIC_URL = process.env.FRAGMENTS_PUBLIC_URL || `http://localhost:${PORT}`;
 const ASSETS = fileURLToPath(new URL('./src/assets/', import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const AUTH_URL = process.env.AUTH_URL || 'http://127.0.0.1:3007';
+
+/** Who is this? Ask the auth service with the forwarded session cookie (no token anywhere). */
+async function whoIs(req) {
+  if (!req.headers.cookie) return null;
+  try {
+    const r = await fetch(`${AUTH_URL}/auth/me`, { headers: { cookie: req.headers.cookie }, signal: AbortSignal.timeout(500) });
+    return r.ok ? (await r.json()).user : null;
+  } catch {
+    return null; // auth down: greet as a guest
+  }
+}
+
+// How long each fragment may be cached (by nginx proxy_cache, a CDN, or the gateway).
+// Public fragments are the same for everyone; the greeting is per user.
+const CACHE = {
+  '/fragments/header': 'public, max-age=60',
+  '/fragments/store-hours': 'public, max-age=60',
+  '/fragments/footer': 'public, max-age=300',
+  '/fragments/greeting': 'private, no-store',
+};
 
 const FRAGMENTS = {
   '/fragments/header': () => header(),
   '/fragments/bestsellers': () => bestsellers({ assetsUrl: `${PUBLIC_URL}/assets` }),
   '/fragments/store-hours': (query) => storeHours({ query }),
   '/fragments/footer': () => footer(),
+  '/fragments/greeting': async (query, req) => greeting({ user: await whoIs(req) }),
   '/fragments/slow': async () => {
     await sleep(3000); // demo: slower than the gateway's 1s include timeout
     return slow();
@@ -37,8 +59,10 @@ createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && pathname && Object.hasOwn(FRAGMENTS, pathname)) {
-    const html = await FRAGMENTS[pathname](query);
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    // Shows which fragments receive the session cookie: only the greeting should.
+    console.log(`[fragments] ${pathname} cookie=${req.headers.cookie ? 'yes' : 'no'}`);
+    const html = await FRAGMENTS[pathname](query, req);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': CACHE[pathname] ?? 'no-store' });
     res.end(html);
     return;
   }

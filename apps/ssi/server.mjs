@@ -18,9 +18,16 @@ const SHOP_URL = process.env.SHOP_URL || 'http://127.0.0.1:3000';
 const INCLUDE_TIMEOUT_MS = 1000;
 const TEMPLATE = fileURLToPath(new URL('./src/stores.html', import.meta.url));
 
-async function fetchFragment(path) {
+// Only these fragments get the visitor's Cookie header. Every other include is fetched
+// anonymously, so it is the same for everyone and can be cached and shared.
+// (nginx: proxy_set_header Cookie "" for /fragments/, $http_cookie for the greeting.)
+const COOKIE_FRAGMENTS = new Set(['/fragments/greeting']);
+
+async function fetchFragment(path, cookie) {
   if (!path.startsWith('/fragments/')) throw new Error('not a fragment path');
-  const res = await fetch(FRAGMENTS_URL + path, { signal: AbortSignal.timeout(INCLUDE_TIMEOUT_MS) });
+  const pathname = new URL(path, 'http://x').pathname;
+  const headers = cookie && COOKIE_FRAGMENTS.has(pathname) ? { cookie } : {};
+  const res = await fetch(FRAGMENTS_URL + path, { headers, signal: AbortSignal.timeout(INCLUDE_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
 }
@@ -59,7 +66,11 @@ createServer(async (req, res) => {
         return at < 0 ? [c, ''] : [c.slice(0, at), c.slice(at + 1)];
       })
     );
-    const { html, includes } = await processSsi(template, { query: url.searchParams, cookies, fetchFragment });
+    const { html, includes } = await processSsi(template, {
+      query: url.searchParams,
+      cookies,
+      fetchFragment: (path) => fetchFragment(path, req.headers.cookie),
+    });
     const total = Math.round(performance.now() - started);
 
     for (const i of includes) console.log(`[ssi] ${i.ok ? 'ok  ' : 'FAIL'} ${i.path} ${i.ms}ms${i.error ? ` (${i.error})` : ''}`);

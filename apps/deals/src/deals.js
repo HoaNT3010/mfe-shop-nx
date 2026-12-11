@@ -41,6 +41,8 @@ function priceTag(price, was) {
 }
 const list = document.getElementById('deals');
 
+const cards = new Map(); // sku -> { deal, priceTag, editor }
+
 for (const deal of shown) {
   const { sku, name, price, was, image } = deal;
   const button = el('button', { type: 'button', className: 'ui-btn ui-btn--block', textContent: 'Add to cart' });
@@ -58,11 +60,62 @@ for (const deal of shown) {
     el('li', {}, [
       el('img', { src: image, alt: name }),
       el('h3', { textContent: name }),
-      priceTag(price, was),
+      cards.set(sku, { deal, priceTag: priceTag(price, was), editor: el('div', { className: 'editor' }) }).get(sku).priceTag,
       button,
+      cards.get(sku).editor,
     ])
   );
 }
+
+// --- Sign-in, the Deals way: ask OUR backend. The browser sends the shop's session cookie to
+// it by itself; no token comes through postMessage or the URL. Staff get an edit control,
+// and the backend checks the permission again on every change.
+async function api(path, options = {}) {
+  const res = await fetch(path, { credentials: 'same-origin', ...options });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${res.status} ${data.error || ''}`.trim());
+  return data;
+}
+
+function showPrices(prices) {
+  for (const [sku, { deal, priceTag: tag }] of cards) {
+    if (Number.isFinite(prices[sku])) {
+      deal.price = prices[sku];
+      tag.setAttribute('value', prices[sku]);
+      tag.textContent = `$${prices[sku].toFixed(2)}`;
+    }
+  }
+}
+
+function addEditor(sku, { deal, editor }) {
+  const input = el('input', { type: 'number', step: '0.01', min: '0.5', value: deal.price, ariaLabel: 'Deal price' });
+  const save = el('button', { type: 'button', className: 'ui-btn ui-btn--outline', textContent: 'Save price · staff' });
+  const status = el('small', { className: 'status' });
+  save.addEventListener('click', async () => {
+    status.textContent = '';
+    try {
+      const r = await api(`/api/deals/${sku}/price`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', 'x-shop-csrf': '1' },
+        body: JSON.stringify({ price: Number(input.value) }),
+      });
+      showPrices({ [sku]: r.price });
+      status.textContent = 'Saved ✓';
+    } catch (err) {
+      status.textContent = err.message;
+    }
+  });
+  editor.replaceChildren(input, save, status);
+}
+
+Promise.all([api('/api/me'), api('/api/prices')])
+  .then(([me, prices]) => {
+    showPrices(prices);
+    document.getElementById('who').textContent = me.name ? `signed in: ${me.name}` : 'guest';
+    if (me.canEditPrices) for (const [sku, card] of cards) addEditor(sku, card);
+    sendHeight();
+  })
+  .catch(() => {}); // backend unreachable: the static deals still show
 
 document.getElementById('standalone').hidden = Boolean(parentOrigin);
 document.getElementById('none').hidden = shown.length > 0;

@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore } from 'react';
 import { CATALOG, LISTS } from './catalog';
-import { CATEGORIES, SORTS, onUrlStateChange, publishCartItemAdded, readUrlState, writeUrlState } from '@shop/contracts';
-import { Badge, Button, Price } from '@shop/ui'; // shared UI, a Module Federation singleton
+import { CATEGORIES, SORTS, apiFetch, can, onUrlStateChange, publishCartItemAdded, readUrlState, writeUrlState } from '@shop/contracts';
+import { Badge, Button, Price, money } from '@shop/ui'; // shared UI, a Module Federation singleton
+import { FORCE_STAFF_UI, refreshPrices, usePricing, useSession } from './access';
 
 // Demo step 2: change this badge text, save, and refresh the shop.
 // Only the Products MFE rebuilds; the shell is never touched.
@@ -18,8 +19,48 @@ function Stars() {
   );
 }
 
-function ProductCard({ product }) {
+// Staff only: change a price through the shop API. The button is shown when the session
+// can('prices:write'), but that is only UX: the API checks the permission itself.
+function PriceEditor({ sku, price }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(String(price));
+  const [error, setError] = useState('');
+
+  const save = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await apiFetch(`/api/prices/${sku}`, { method: 'PUT', body: { price: Number(value) } });
+      await refreshPrices();
+      setEditing(false);
+    } catch (err) {
+      setError(`${err.status ?? ''} ${err.message}`.trim()); // e.g. "403 missing permission prices:write"
+    }
+  };
+
+  if (!editing) {
+    return (
+      <button type="button" className="ui-btn ui-btn--outline mt-2 mx-auto" style={{ padding: '2px 10px', fontSize: 12 }} onClick={() => setEditing(true)}>
+        Edit price · staff
+      </button>
+    );
+  }
+  return (
+    <form className="d-flex flex-wrap justify-content-center align-items-center gap-1 mt-2" onSubmit={save}>
+      <input className="form-control form-control-sm" style={{ width: 80 }} type="number" step="0.01" min="0.5" value={value} onChange={(e) => setValue(e.target.value)} aria-label="New price" />
+      <button type="submit" className="ui-btn" style={{ padding: '2px 10px', fontSize: 12 }}>Save</button>
+      <button type="button" className="ui-btn ui-btn--outline" style={{ padding: '2px 10px', fontSize: 12 }} onClick={() => setEditing(false)}>Cancel</button>
+      {error && <span className="w-100 small text-danger" role="alert" data-testid="price-error">{error}</span>}
+    </form>
+  );
+}
+
+function ProductCard({ product: catalogProduct }) {
   const [qty, setQty] = useState(1);
+  const session = useSession();
+  const { prices, memberDiscount } = usePricing();
+  const product = { ...catalogProduct, price: prices[catalogProduct.sku] ?? catalogProduct.price };
+  const memberPrice = can('prices:member', session) ? product.price * (1 - memberDiscount) : null;
 
   const addToCart = (e) => {
     e.preventDefault();
@@ -46,6 +87,12 @@ function ProductCard({ product }) {
             <Price value={product.price} was={product.oldPrice} />
             <Badge tone="sale">{BADGE}</Badge>
           </div>
+          {memberPrice !== null && memberDiscount > 0 && (
+            <div className="small" data-testid="member-price">
+              <Badge tone="brand">Member {money(memberPrice)}</Badge>
+            </div>
+          )}
+          {(can('prices:write', session) || FORCE_STAFF_UI) && <PriceEditor key={product.price} sku={product.sku} price={product.price} />}
           <div className="button-area p-3 pt-0">
             <div className="row g-1 mt-2">
               <div className="col-3">

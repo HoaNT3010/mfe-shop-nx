@@ -1,0 +1,20 @@
+{
+  "name": "auth",
+  "private": true,
+  "type": "module",
+  "description": "Auth service + BFF session (Platform team). Mock identity provider.",
+  "scripts": {
+    "dev": "node server.mjs",
+    "lint": "eslint server.mjs"
+  },
+  "dependencies": {
+    "@shop/contracts": "workspace:*"
+  },
+  "nx": {
+    "tags": [
+      "type:app",
+      "scope:platform",
+      "role:auth"
+    ]
+  }
+}

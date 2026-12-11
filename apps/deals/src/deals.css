@@ -16,3 +16,8 @@ h3 { font-size: 16px; margin: 8px 0; }
 #filter:empty { display: none; }
 #filter { display: inline-block; margin: 0 0 12px; }
 #none { margin: 0; color: var(--ui-muted); }
+.editor:empty { display: none; }
+.editor { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--ui-border); }
+.editor input { width: 80px; padding: 4px 6px; border: 1px solid var(--ui-border); border-radius: 6px; font: inherit; }
+.editor .ui-btn { padding: 4px 10px; font-size: 12px; }
+.editor .status { width: 100%; color: var(--ui-muted); }

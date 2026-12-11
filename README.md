@@ -18,6 +18,8 @@ The template's credit link in the footer must stay; see `apps/shell/public/TEMPL
 | `apps/fragments` | Marketing, Products, Stores | **SSI** fragment server (plain Node) | 3004 | HTML fragments: promo bar, best sellers, store hours, footer links |
 | `apps/ssi` | Platform | **SSI** gateway (plain Node, nginx-compatible) | 3005 | The "Our stores" page at `/stores`, composed on the server |
 | `libs/ui` | Design System | **Shared UI library** `@shop/ui` (tokens, React primitives, a web component) | via shell `/ui/*` | The look every MFE shares; see Shared UI below |
+| `apps/auth` | Platform | **Auth service + BFF session** (plain Node, mock identity provider) | 3007, at `/auth` | Sign-in page, HttpOnly session cookie, `/auth/me`, role → permission mapping |
+| `apps/shop-api` | Checkout, Products | **Protected API** (plain Node) | 3008, at `/api` | Orders, prices, staff report: checks session and permission on every call |
 | `apps/portal` | (presenter) | Demo tool, not part of the shop | 4400 | Switch between the apps, see which are up, stop/start them |
 
 Bootstrap and Swiper are bundled locally, so the demo works offline.
@@ -28,7 +30,7 @@ Requires Node 20+ and pnpm (`npm i -g pnpm` or `corepack enable`).
 
 ```bash
 pnpm install
-pnpm dev        # = nx run-many -t dev: starts all eight apps and the demo portal
+pnpm dev        # = nx run-many -t dev: starts all ten apps and the demo portal
 ```
 
 Run one app on its own: `npx nx dev products` (any project name works).
@@ -43,12 +45,13 @@ Open **http://localhost:4000**. That's the one domain users see.
 
 - Press **0–9** to switch: 1 Shop, 2 Blog zone, 3 Products, 4 Cart, 5 Deals, 6 Shell only, 7 Nx graph (opens a new tab; run
   `npx nx graph --port 4211` first), 8 the Products `mf-manifest.json`, 9 Our stores (SSI), 0 the SSI fragment server, **U** the `@shop/ui` gallery, **L** a deep link (the shop
-  filtered by the URL, `/?category=fruits&q=apple`). **T** switches the shared theme for every MFE
+  filtered by the URL, `/?category=fruits&q=apple`), **S** the sign-in page, **O** the orders API as JSON. **A** cycles the
+  signed-in user: guest → Luke (customer) → Sam (staff), inside the frame. **T** switches the shared theme for every MFE
   (organic green ↔ harvest orange; the button at the top shows which). **R** reloads the frame, **B** toggles MFE boundaries
   (the shop and shell load with `?boundaries=1`). After clicking inside the page, click the sidebar first: keys go to whichever has focus.
 - **Stop / Start** next to each app: for the outage step, press **Stop** on Products (its dot turns red in about a second), press **R**
   on the Shop to see the fallback, then **Start** (back in about 6 seconds) and **R** again.
-- The portal's server listens on 127.0.0.1 only, accepts Stop/Start only for the six known apps, and rejects requests from other
+- The portal's server listens on 127.0.0.1 only, accepts Stop/Start only for the known apps, and rejects requests from other
   web pages (Origin check). Apps it starts log to `.logs/<app>.log`.
 
 ### Steps
@@ -250,6 +253,92 @@ change many times a second, or the cart (that is user state: the Cart's own stor
 | `postMessage` | Deals → shell, add to cart | Page ↔ iframe | No | Talking across origins |
 | Cookie | `ui_theme` | Every port of the domain, and the server | Yes / no | Preferences the server needs too |
 
+10. **Authorization: sign in once, enforce on the server.** Press **A** in the portal to cycle guest → Luke → Sam, or use the
+    user icon in the shop header (no page reload: every MFE hears `auth:changed`).
+    - **Guest**: the cart says **Sign in to check out**. Add something, click it: the central sign-in page opens
+      (`/auth/login?returnTo=%2F%23cart`), pick Luke, and you land back on the shop with the cart open and still full.
+      Check out: the order is priced **by the server**, member discount included, and shows under **My orders**.
+    - **Luke (customer)**: member prices on the product cards, his own orders only. No staff controls.
+    - **Sam (staff)**: **Edit price** on the product cards and in the Deals iframe. Each change is checked by the backend
+      that owns it (shop API, Deals backend).
+    - **The bypass attempt.** As Luke, open `/?forceStaffUi=1`: the Edit price buttons appear, exactly as if someone had
+      un-hidden them in DevTools. Save a price: **403 missing permission prices:write**. Or in the console:
+      `fetch('/api/prices/P1', { method: 'PUT', headers: { 'content-type': 'application/json', 'x-shop-csrf': '1' }, body: '{"price":1}' })` → 403.
+      Hiding a button is UX; the server is the security.
+    - DevTools → Application → Cookies: `sid` is **HttpOnly** (`document.cookie` doesn't show it). Local/session storage hold no
+      token (only the cart). Press **O**: the orders API answers 401 as a guest.
+    - **Our stores** (press **9**) greets you by name: the one personalised fragment, never cached.
+
+### Authorization across micro frontends
+
+```
+ browser (one site: localhost:4000)                        servers
+ ┌───────────────────────────────────────┐
+ │ shell · Products · Cart (MF)          │  GET /auth/me     ┌──────────────┐
+ │   getSession() / can('prices:write')  │ ───── cookie ───▶ │ auth :3007   │  sign-in page, sessions,
+ │   (@shop/contracts, no tokens)        │ ◀── name + perms ─│ (BFF)        │  role → permissions
+ │                                       │                   └──────▲───────┘
+ │                                       │  PUT /api/prices        │ /auth/me + forwarded cookie
+ │                                       │ ───── cookie ───▶ ┌──────┴───────┐
+ │                                       │  + Origin check   │ shop-api     │  401 no session
+ │                                       │  + x-shop-csrf    │ :3008        │  403 no permission
+ │                                       │                   └──────────────┘
+ │ Deals iframe (:3003, its own origin)  │  GET /api/me      ┌──────────────┐
+ │   asks ITS backend, gets no token     │ ───── cookie ───▶ │ deals :3003  │──▶ /auth/me
+ │                                       │                   └──────────────┘
+ │ /stores (SSI)                         │  only /fragments/greeting gets the cookie,
+ │                                       │  the public fragments are fetched anonymously
+ └───────────────────────────────────────┘
+```
+
+**The rules this demo follows**
+1. **Authenticate once, centrally.** One sign-in page (`apps/auth`, a stand-in for an OIDC provider such as Keycloak,
+   Auth0 or Entra ID), one session for every MFE. No MFE has its own login.
+2. **The session is an HttpOnly cookie on the shop's site** (`sid`: random, `HttpOnly; SameSite=Lax; Path=/`, plus
+   `Secure` in production), and the session itself lives on the server. This is the BFF pattern: if a backend needs an
+   OAuth access token, the BFF holds it server-side. **No tokens in `localStorage`, `sessionStorage`, the URL or `postMessage`.**
+3. **MFEs ask what the user may do, through the contract**: `getSession()`, `can('prices:write')`, `onAuthChange()`
+   in `libs/contracts/auth.js`. Every permission is registered there. MFEs check **permissions, not roles**; the role →
+   permission mapping exists once, in the auth service.
+4. **Every backend enforces every permission.** The shop API and the Deals backend forward the cookie to `/auth/me`
+   (introspection), then answer **401** (no session) or **403** (no permission). Data is scoped on the server too: Luke
+   asking for Sam's order gets 404. Orders are priced on the server; prices from the browser are ignored.
+5. **The UI only reflects.** Showing or hiding a button is UX. `?forceStaffUi=1` proves it.
+6. **CSRF**: sign-in and sign-out check `Origin` against an allowlist. API writes check `Origin` **and** require the
+   `x-shop-csrf` header, which a cross-site form can't send and a cross-site `fetch` can't send without a CORS preflight
+   (never approved). `SameSite=Lax` is the third layer.
+7. **`returnTo` is a same-site path only**: `https://evil.example`, `//evil.example`, `/\evil.example` and `javascript:` all
+   become `/` (no open redirect).
+8. **Sign-out destroys the session on the server**, so a copied `sid` stops working. Every sign-in issues a new id
+   (no session fixation).
+
+**What each MFE does**
+| MFE | Reads | Does |
+|---|---|---|
+| Shell (account menu) | `getSession()` | Signs in and out through the contract, lists the user's permissions; reloads the Deals frame on `auth:changed` |
+| Products | `can('prices:member')`, `can('prices:write')` | Member price badge; **Edit price** for staff → `PUT /api/prices/:sku` |
+| Cart | `getSession()`, `can('orders:read')` | Guest checkout → central sign-in with `returnTo`; `POST /api/orders` (priced on the server); **My orders** |
+| Deals (iframe, own origin) | its own `GET /api/me` | Its backend reads the same cookie and asks `/auth/me`; staff get **Save price**, checked by the Deals backend |
+| SSI stores page | (server) | The gateway forwards the cookie **only** to `/fragments/greeting` (`private, no-store`); public fragments get no cookie and are cacheable (`public, max-age=60`). nginx: `proxy_set_header Cookie ""`, with an exception for the greeting |
+
+**In production, across origins**
+- Put the shop, its zones and their APIs on **one site**: the same domain behind a router (as here, `/auth` and `/api` on
+  :4000), or subdomains with the session cookie on the parent domain (`Domain=.shop.example`). Each zone can also run its
+  own BFF that shares the session store.
+- The Deals iframe works here because cookies on `localhost` are shared by all ports. On another subdomain it needs the
+  parent-domain cookie; for a **third-party** iframe, use a **token exchange**: its backend trades a short-lived, narrowly
+  scoped one-time code for its own session, server to server. Never pass the shop's session or tokens into it.
+- Replace the demo login with OIDC (authorization code flow + PKCE) at the BFF; keep the browser part identical.
+
+**Pitfalls**
+- **Each MFE doing its own login or storing tokens**: several sessions, tokens readable by any script on the page (XSS).
+- **Stale permissions**: a role change must reach the session. Here `/auth/me` is computed on every call; with tokens,
+  keep them short-lived or check introspection.
+- **Caching personalised fragments**: one user's greeting served to the next. Mark them `private, no-store`, send the
+  cookie only to them, and keep everything else anonymous and cacheable.
+- **Open redirects** through `returnTo`, and **CSRF** on sign-in/out and writes: see rules 6 and 7.
+- **Trusting the UI**: a hidden button, a disabled field or a client-side price is never a security check.
+
 You can also open each remote on its own (http://localhost:3001, http://localhost:3002). Teams develop without the shell.
 
 ## The Nx part of the demo
@@ -286,7 +375,8 @@ What Nx adds, in files:
 - `nx.json`: `build` and `lint` are cached, `dev`/`start` are `continuous` (long-running servers)
 - `apps/*/package.json` → `"nx"`: tags (`type:app`, `team:*`, `role:*`), build outputs, and on `web` a `dev` that `dependsOn` the four apps it routes to (so `npx nx dev web` alone also works)
 - `libs/contracts`: `@shop/contracts`, the `cart:item-added` event (`publishCartItemAdded`, `onCartItemAdded`) and the URL
-  contract (`url-state.js`: `readUrlState`, `writeUrlState`, `onUrlStateChange`), tagged `type:lib`
+  contract (`url-state.js`: `readUrlState`, `writeUrlState`, `onUrlStateChange`) and the auth contract (`auth.js`:
+  `PERMISSIONS`, `getSession`, `can`, `onAuthChange`, `apiFetch`), tagged `type:lib`
 - `libs/ui`: `@shop/ui`, the shared UI, tagged `type:ui`. Apps may import it; it may import nothing but `type:ui`.
   Deals and the SSI gateway use it only by URL, so their `package.json` declares `implicitDependencies: ["@shop/ui"]`
   to keep them in `nx affected`
@@ -316,9 +406,10 @@ as globals (`window.cart`), so Module Federation found the SVG instead of the re
 
 - `PRODUCTS_URL`, `CART_URL` (shell): where the remotes' `mf-manifest.json` live (defaults: localhost:3001 / 3002)
 - `BLOG_URL`, `SHOP_URL` (web): where the blog zone and the shop run (defaults: localhost:4001 / 3000)
+- `AUTH_URL`, `API_URL` (web): where the auth service and the shop API run (defaults: localhost:3007 / 3008). `AUTH_URL` is also read by shop-api, deals and fragments (default: 127.0.0.1:3007). `SITE_ORIGIN` (auth, shop-api): the shop's origin for Origin checks and redirects (default: http://localhost:4000). `AUTH_EXTRA_ORIGINS` (auth): other pages allowed to post sign-in/out (default: the portal, http://localhost:4400).
 - `SSI_URL` (web): where the SSI gateway runs (default: localhost:3005). `FRAGMENTS_URL`, `SHOP_URL` (ssi): where it fetches fragments and proxies assets from (defaults: 127.0.0.1:3004 / 3000). `FRAGMENTS_PUBLIC_URL` (fragments): the URL the browser uses for fragment images (default: localhost:3004).
 - `DEALS_URL` (shell): where the Deals iframe page lives (default: localhost:3003). Its allowed parents are listed in `apps/deals/server.mjs` (CSP) and `apps/deals/src/deals.js`.
 
 Tested with React 19.3, Next.js 16.5, webpack 5.113 and @module-federation/enhanced 2.9.
 
-To stop all eight apps and the portal: `lsof -ti tcp:3000,3001,3002,3003,3004,3005,4000,4001,4400 | xargs kill`
+To stop all ten apps and the portal: `lsof -ti tcp:3000,3001,3002,3003,3004,3005,3007,3008,4000,4001,4400 | xargs kill`
