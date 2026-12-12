@@ -1,17 +1,17 @@
 # Lab: ship your own micro frontend
 
-**15 minutes, in pairs.** One person types, the other reads the sheet and checks the result. Swap after Task 2.
+**Work in pairs.** One person types, the other reads the sheet and checks the result. Swap after Task 2.
 
 You join the shop as a new team. Your job is to put a **Recommendations** widget on the shop page. It is a separate app, with its own
 server, and the shell loads it at runtime.
 
-| Task | Time | You will show that |
+| Task | Type | You will show that |
 |---|---|---|
-| 1. Put your remote on the page | 8 min | the shell loads your code at runtime, and your next change needs no shell rebuild |
-| 2. Break it | 4 min | when your app is down, only your slot changes |
-| 3. React to the cart (stretch) | 3 min or more | teams talk through a contract, not through each other's code |
+| 1. Put your remote on the page | core | the shell loads your code at runtime, and your next change needs no shell rebuild |
+| 2. Break it | core | when your app is down, only your slot changes |
+| 3. React to the cart | stretch | teams talk through a contract, not through each other's code |
 
-## Before the session (at home, about 10 minutes)
+## Before the session (at home)
 
 You need:
 
@@ -30,7 +30,7 @@ Then:
 The lab has its own ports: shell 3100, products 3101, cart 3102, your remote 3109. It does not clash with the full demo (3000 to 4400).
 Weekly deals, the blog, stores and sign-in are not started. Their links do not work in the lab, and Weekly deals shows its fallback. That is expected.
 
-## Task 1: put your remote on the page (8 min)
+## Task 1: put your remote on the page (core)
 
 **1.1** In terminal 1, start the shop and leave it running:
 
@@ -81,7 +81,7 @@ Save. The shop reloads and your widget is in the slot:
 **1.5** The important part. In `apps/recs/src/Recommendations.jsx`, change `TITLE` to anything you like and save. Watch both terminals:
 terminal 2 compiles, **terminal 1 prints nothing**. You shipped a change and the shell was not rebuilt.
 
-## Task 2: break it (4 min)
+## Task 2: break it (core)
 
 **2.1** Press Ctrl+C in terminal 2. Your app is down. Reload the shop.
 
@@ -91,7 +91,7 @@ Only your slot changed. Add a product to the cart: the rest of the shop still wo
 
 **2.2** Run `pnpm lab:recs` again, wait for `compiled successfully`, and reload the shop. Your widget is back.
 
-**Talk about it (1 min):** what would the page look like without the fallback in `LAB 4`?
+**Talk about it:** what would the page look like without the fallback in `LAB 4`?
 
 ## Task 3 (stretch): react to the cart
 
@@ -168,7 +168,7 @@ Press Ctrl+C in both terminals when you finish.
 
 - The zip is a small git repository: `main` is the start, `solution` is the finished lab. In `mfe-shop-nx` the same states are the branches `lab-start` and `lab-solution`. The lab cannot be run from `main` there.
 - Send the zip and the "Before the session" part at least one day ahead. Installing takes lab time.
-- If a pair is stuck after 8 minutes, let them copy the solution and continue with Task 2. Task 2 is the one nobody should miss.
+- If a pair is stuck on Task 1, let them copy the solution and continue with Task 2. Task 2 is the one nobody should miss.
 
 The shop uses the free **Organic** template by [TemplatesJungle](https://templatesjungle.com/), distributed by [ThemeWagon](https://themewagon.com).
 Keep the credit link in the footer and `apps/shell/public/TEMPLATE-LICENSE.txt` in every copy.
