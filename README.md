@@ -66,7 +66,7 @@ asks it `/auth/me`. Teams share only `@shop/contracts` and `@shop/ui`.
 
 ### Steps
 
-For the 60-minute talk, the deck (v2.8) shows eight of these ten steps, in two parts: part 1 is steps 1, 2, 3 and 5; part 2 is
+The decks (v2.8 for a 60-minute talk, v2.9 for a 2-hour training) show eight of these ten steps, in two parts: part 1 is steps 1, 2, 3 and 5; part 2 is
 steps 6, 7, 9 and 10. Steps 4 (DevTools) and 8 (shared UI) are for when there is time left.
 
 - **Use a separate shop tab** (http://localhost:4000, or **Open in new tab** in the portal) for the spoof test and for View Source.

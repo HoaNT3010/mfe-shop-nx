@@ -95,7 +95,7 @@ Only your slot changed. Add a product to the cart: the rest of the shop still wo
 
 ## Task 3 (stretch): react to the cart
 
-Your title should follow what the customer adds to the cart. You may not import anything from Products or Cart. Use the shared contract.
+For fast pairs, or to finish after the session. Your title should follow what the customer adds to the cart. You may not import anything from Products or Cart. Use the shared contract.
 
 **3.1** In `apps/recs/src/Recommendations.jsx`, add at the top:
 
