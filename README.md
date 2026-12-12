@@ -403,6 +403,11 @@ What Nx adds, in files:
   (Next would otherwise pull TypeScript 7, which crashes the Nx ESLint plugin). Nx infers targets from each project's
   `package.json` scripts, so no `project.json` files are needed.
 
+## Hands-on lab (15 minutes)
+
+[LAB.md](LAB.md): in pairs, put a new remote on the shop page, stop it, and make it react to the cart. The lab runs from the branch
+`lab-start` (finished version: `lab-solution`), on ports 3100 to 3109, so it can run beside this demo. Trainees get it as a zip.
+
 ## Where to look in the code
 
 - `apps/shell/src/bootstrap.js`: `registerRemotes` + `loadRemote`, plus an error boundary per slot
