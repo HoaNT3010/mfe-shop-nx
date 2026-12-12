@@ -408,6 +408,12 @@ What Nx adds, in files:
 [LAB.md](LAB.md): in pairs, put a new remote on the shop page, stop it, and make it react to the cart. The lab runs from the branch
 `lab-start` (finished version: `lab-solution`), on ports 3100 to 3109, so it can run beside this demo. Trainees get it as a zip.
 
+## Take-home assignment
+
+[ASSIGNMENT.md](ASSIGNMENT.md): build the Wishlist micro frontend, alone, after the training. The work starts from the branch
+`assignment-start`, which has the empty slots and `pnpm check:assignment`. Trainees get it as a zip. The reference answer is the
+branch `assignment-solution`: for the trainer only, like the rubric.
+
 ## Where to look in the code
 
 - `apps/shell/src/bootstrap.js`: `registerRemotes` + `loadRemote`, plus an error boundary per slot
