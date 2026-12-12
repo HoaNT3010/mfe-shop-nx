@@ -66,11 +66,18 @@ asks it `/auth/me`. Teams share only `@shop/contracts` and `@shop/ui`.
 
 ### Steps
 
+For the 60-minute talk, the deck (v2.8) shows eight of these ten steps, in two parts: part 1 is steps 1, 2, 3 and 5; part 2 is
+steps 6, 7, 9 and 10. Steps 4 (DevTools) and 8 (shared UI) are for when there is time left.
+
+- **Use a separate shop tab** (http://localhost:4000, or **Open in new tab** in the portal) for the spoof test and for View Source.
+  Inside the portal, the console and View Source act on the portal's own page, not on the shop.
+- **Keep the SALE edit from step 2** until you have shown `nx affected`: it compares with git `main`, so on a clean tree it lists nothing.
 
 1. **Open http://localhost:4000** and click **Show MFE boundaries** (bottom right). Red outlines are other teams' micro frontends, and purple is the shell.
    Click **Add to Cart**: the badge on the bag icon and the cart drawer update. Products publishes a `cart:item-added` event,
    Cart listens to it, and neither imports the other. Both use the event contract in `libs/contracts` (`@shop/contracts`).
-2. **Change and redeploy only Products.** In `apps/products/src/ProductSection.jsx`, change `BADGE = '10% OFF'` to `'SALE'` and save.
+2. **Change only Products.** In `apps/products/src/ProductSection.jsx`, change `BADGE = '10% OFF'` to `'SALE'` and save.
+   This is a dev-server reload standing in for a deployment. Keep the edit for `nx affected`.
    The shop reloads by itself (live reload from the Products dev server) and every product shows SALE. The shell was never rebuilt.
    (Hot module replacement is off for the remotes: their hot updates would run inside the host page and fail there.)
 3. **Stop the Products app** (kill whatever listens on :3001, or run without it: `npx nx run-many -t dev -p shell cart blog web --exclude-task-dependencies`).
@@ -84,14 +91,14 @@ asks it `/auth/me`. Teams share only `@shop/contracts` and `@shop/ui`.
    - Click **Add to cart** inside it: the header badge and the cart drawer update, with the deal's image served from :3003.
      The iframe can't touch the page, so it calls `parent.postMessage(...)` with the shop's exact origin. The shell accepts messages
      only from `http://localhost:3003`, checks their shape and re-publishes them on `@shop/contracts`, so Cart reacts as usual.
-   - **Spoof test.** In DevTools on the shop page, run
+   - **Spoof test.** In a separate shop tab (not inside the portal), open the DevTools console and run
      `window.postMessage({type:'cart:item-added',item:{sku:'X',name:'Hack',price:1,image:'',qty:1}}, '*')`.
      Nothing happens: the message comes from :4000, not :3003, and the shell drops it.
    - **Stop Deals** (kill whatever listens on :3003) and reload. After about 4 seconds the block becomes
      "Weekly deals are temporarily unavailable" and the rest of the shop works. An iframe gives no reliable load error, so the shell
      waits for a `deals:ready` message and falls back on a timeout. Bring it back with `npx nx dev deals`.
    - Open http://localhost:3003 on its own: it explains that there is no shop around it. The page also sends
-     `Content-Security-Policy: frame-ancestors http://localhost:3000 http://localhost:4000`, so no other site can frame it.
+     `Content-Security-Policy: frame-ancestors http://localhost:3000 http://localhost:4000 http://localhost:4400`, so no other site can frame it.
 
 ### iframe vs Module Federation
 
@@ -108,7 +115,7 @@ Use an iframe for content you want sealed off (third-party widgets, legacy apps,
 
 7. **SSI: Our stores.** Click **Stores** in the shop header (or press **9** in the portal). http://localhost:4000/stores is composed
    **on the server** from four fragments owned by different teams, then sent to the browser as one finished page.
-   - **View source** (Cmd+Option+U): plain HTML, no `<!--# include -->` left. The only script is the shared `<shop-price>` web component, and every price is already in the HTML before it runs. Reload: the
+   - **View source** (Cmd+Option+U, in a separate tab at http://localhost:4000/stores, not inside the portal): plain HTML, no `<!--# include -->` left. The only script is the shared `<shop-price>` web component, and every price is already in the HTML before it runs. Reload: the
      "Rendered on the server at …" time changes, so every request is composed fresh.
    - `?boundaries=1` outlines each fragment and its team; the gateway applies it on the server (`<!--# if expr="$arg_boundaries" -->`).
    - DevTools → Network → the `stores` document → Response headers: `X-SSI-Includes` lists each include with its status and time.
@@ -353,24 +360,25 @@ You can also open each remote on its own (http://localhost:3001, http://localhos
 
 ## The Nx part of the demo
 
-1. **`npx nx graph`** opens the project graph: six apps and one library.
-   ```
-   products ──▶ @shop/contracts ◀── cart
-                      ▲
-                    shell                     deals   web   blog   (no edges)
-   ```
-   The **only** edges go to `@shop/contracts` (`libs/contracts`), the event contract: Products and Cart use it, and the shell
-   uses it to forward the Deals iframe's messages. The shell loads Products and Cart at runtime from their `mf-manifest.json`,
+1. **`npx nx graph`** opens the project graph: eleven apps (ten plus the portal) and two libraries.
+
+   | Library | Used by |
+   |---|---|
+   | `@shop/contracts` | products, cart, shell, blog, fragments, auth, shop-api, and (declared as implicit) deals, ssi |
+   | `@shop/ui` | products, cart, shell, fragments, and (declared as implicit) deals, ssi |
+   | (no edges) | web, portal |
+
+   **Every edge goes to a library**, never from one app to another. The shell loads Products and Cart at runtime from their `mf-manifest.json`,
    so there is no build-time edge from shell to either remote; Deals is joined only by a URL in an iframe, and the two zones
    only by URL rewrites. That is the micro frontend point, drawn.
    Filter by tag in the graph (`type:app`, `type:lib`, `team:*`, `role:host|remote|zone`).
 2. **`npx nx run-many -t build`** builds everything in parallel (about 10s). Run it again: all from cache in well under a second.
 3. **`nx affected`, one team.** Make the runbook's SALE change in `apps/products/src/ProductSection.jsx`, then
    `npx nx show projects --affected` prints only `products`, and `npx nx affected -t build` rebuilds only Products.
-   In CI, only the Products team's pipeline would run and deploy.
+   It needs that uncommitted change (or a commit that is not on `main`): on a clean tree the list is empty. In CI, only the Products team's pipeline would run and deploy.
 4. **`nx affected`, the shared contract.** Change `libs/contracts/index.js` (even just a comment), then
-   `npx nx show projects --affected` prints `@shop/contracts`, `products`, `cart` and `shell`, and nothing else: deals, web and
-   blog are untouched. Changing a contract needs every team that uses it; changing an app needs one.
+   `npx nx show projects --affected` prints `@shop/contracts` and the nine apps that use it: products, cart, shell, blog, fragments,
+   auth, shop-api, deals and ssi. Only web and portal are untouched. Changing a contract needs every team that uses it; changing an app needs one.
    Revert with `git checkout -- .` when done. (`affected` compares with git `main`; this folder has its own git repo.)
 5. **Module boundaries.** Add this as line 1 of `apps/cart/src/CartBadge.jsx`, reaching into another team's code:
    ```js
@@ -422,4 +430,5 @@ as globals (`window.cart`), so Module Federation found the SVG instead of the re
 
 Tested with React 19.3, Next.js 16.5, webpack 5.113 and @module-federation/enhanced 2.9.
 
-To stop all ten apps and the portal: `lsof -ti tcp:3000,3001,3002,3003,3004,3005,3007,3008,4000,4001,4400 | xargs kill`
+To stop all ten apps and the portal: `lsof -t -sTCP:LISTEN -i tcp:3000-3005,3007,3008,4000,4001,4400 | xargs kill`
+(`-sTCP:LISTEN` matters: without it the list also includes browsers connected to those ports.)
