@@ -1,6 +1,6 @@
 # Assignment: build the Wishlist micro frontend
 
-**Due date:** set by the trainer. **Work alone**, unless the trainer says otherwise.
+**Due date: 24 December 2026 (24 DEC).** Submit by email, as one zip file: see [Submit](#submit). **Work alone**, unless the trainer says otherwise.
 
 The shop has hearts that do nothing: one in the header and one on every product card. You are the new **Wishlist team**. Make them work, as a micro frontend that your team could deploy on its own.
 
@@ -100,6 +100,7 @@ Before you submit:
 - [ ] I pressed the theme switch in the portal (`T`)
 - [ ] `DESIGN.md` says what I would do differently in production
 - [ ] `git status` is clean, with no `node_modules` and no secrets
+- [ ] The zip has `SUMMARY.md`, `screenshots/` and `source/`, and the source runs after `pnpm install`
 
 ## Extra (up to 10 bonus points)
 
@@ -111,17 +112,63 @@ Choose at most one. Finish the core first: extras do not replace it.
 
 ## Submit
 
-Send what the trainer asked for: a pull request, or files. For files, commit your work and run this in the project folder:
+**Due: 24 December 2026 (24 DEC).** Send one zip file by email to the trainer. The address is given in the training.
 
-```bash
-git bundle create ../wishlist-yourname.bundle main wishlist
+| What | Name |
+|---|---|
+| Zip file | `MFEs-Assigment-SDXXXX.zip` |
+| Email title | `MFEs-Assigmnet-SDXXXX` |
+
+Replace `SDXXXX` with your ID, in both names.
+
+The zip holds one folder with three parts:
+
+```text
+MFEs-Assigment-SDXXXX/
+├── SUMMARY.md        the summary
+├── screenshots/      the screenshots
+└── source/           the runnable source code, without node_modules
 ```
 
-Send the `.bundle` file. It holds your code and your commits, without `node_modules`. If the trainer wants a zip as well:
+**1. Summary: `SUMMARY.md`.** Half a page to one page:
+- what you built and what works;
+- anything that does not work, or that you did differently from this brief;
+- the result of `pnpm check:assignment`, for example "21 of 21 checks pass";
+- whether you did an extra, and which one.
+
+Your design notes stay in `apps/wishlist/DESIGN.md`, inside the source code. The summary may link to them or repeat the main points.
+
+**2. Screenshots: `screenshots/`.** PNG files, at least:
+- the panel with two or more products;
+- the hearts on the product cards, with one product on the list;
+- the shop with your app stopped: the heart stays and the panel shows its message;
+- the output of `pnpm check:assignment`.
+
+**3. Runnable source code: `source/`.** The whole project with your commits, but no `node_modules`.
+
+Commit your work first. Then, in the project folder, run:
 
 ```bash
-git archive --format=zip -o ../wishlist-yourname.zip wishlist
+git clone --branch wishlist . ../MFEs-Assigment-SDXXXX/source
 ```
+
+This copies your committed work and its history, without `node_modules` or other files that git ignores. Put `SUMMARY.md` and `screenshots/` in `../MFEs-Assigment-SDXXXX` and zip that folder. On macOS or Linux:
+
+```bash
+cd .. && zip -r MFEs-Assigment-SDXXXX.zip MFEs-Assigment-SDXXXX
+```
+
+On Windows, right-click the folder and choose **Compress to ZIP file**.
+
+**How the trainer runs it.** The trainer unzips your file, then in `source/` runs:
+
+```bash
+pnpm install
+pnpm check:assignment
+pnpm dev
+```
+
+Then the trainer uses the shop at http://localhost:4000. Before you send the zip, test it yourself the same way: unzip it in a new folder and run these three commands.
 
 ## If something goes wrong
 
