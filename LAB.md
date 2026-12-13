@@ -1,7 +1,5 @@
 # Lab: ship your own micro frontend
 
-**Work in pairs.** One person types, the other reads the sheet and checks the result. Swap after Task 2.
-
 You join the shop as a new team. Your job is to put a **Recommendations** widget on the shop page. It is a separate app, with its own
 server, and the shell loads it at runtime.
 
@@ -11,9 +9,8 @@ server, and the shell loads it at runtime.
 | 2. Break it | core | when your app is down, only your slot changes |
 | 3. React to the cart | stretch | teams talk through a contract, not through each other's code |
 
-## Before the session (at home)
 
-You need:
+## You need:
 
 - **Node 20 or newer** (tested with 22.19): `node -v`
 - **pnpm 10** (tested with 10.28): `corepack enable`, or `npm i -g pnpm@10`
@@ -30,7 +27,7 @@ Then:
 The lab has its own ports: shell 3100, products 3101, cart 3102, your remote 3109. It does not clash with the full demo (3000 to 4400).
 Weekly deals, the blog, stores and sign-in are not started. Their links do not work in the lab, and Weekly deals shows its fallback. That is expected.
 
-## Task 1: put your remote on the page (core)
+## Task 1
 
 **1.1** In terminal 1, start the shop and leave it running:
 
@@ -81,7 +78,7 @@ Save. The shop reloads and your widget is in the slot:
 **1.5** The important part. In `apps/recs/src/Recommendations.jsx`, change `TITLE` to anything you like and save. Watch both terminals:
 terminal 2 compiles, **terminal 1 prints nothing**. You shipped a change and the shell was not rebuilt.
 
-## Task 2: break it (core)
+## Task 2
 
 **2.1** Press Ctrl+C in terminal 2. Your app is down. Reload the shop.
 
@@ -93,7 +90,7 @@ Only your slot changed. Add a product to the cart: the rest of the shop still wo
 
 **Talk about it:** what would the page look like without the fallback in `LAB 4`?
 
-## Task 3 (stretch): react to the cart
+## Task 3
 
 For fast pairs, or to finish after the session. Your title should follow what the customer adds to the cart. You may not import anything from Products or Cart. Use the shared contract.
 
@@ -149,26 +146,6 @@ Lint fails on `@nx/enforce-module-boundaries`: an app may not import another tea
 - [ ] My app came back after a restart
 - [ ] Stretch: my title follows the cart
 - [ ] Stretch: `recs:lint` fails with the bad import and passes without it
-
-Press Ctrl+C in both terminals when you finish.
-
-## If something goes wrong
-
-| You see | Why | Do this |
-|---|---|---|
-| `EADDRINUSE` | The port is busy, often an old copy of the lab | Stop the old terminal. To use another port for your app, set `RECS_PORT` and `RECS_URL` in both terminals before starting |
-| The fallback, although your app runs | `LAB 1` was added after the app started, or a name has a typo | webpack reads its config only at the start: restart terminal 2. Then check that `http://localhost:3109/mf-manifest.json` lists `Recommendations` |
-| Nothing in the slot, not even the fallback | `LAB 4` is missing, or the shell did not compile | Read terminal 1 and the browser console |
-| `does not contain "init"` in the console | The remote's name clashes with an element id. Browsers turn ids into globals, so a remote called `cart` found `<svg id="cart">` | Keep the name `recs_mfe`. This really happened in the demo: that is why the cart is called `cart_mfe` |
-| A CORS error for `:3109` | The shell and your app are different origins, so your server must allow it | Keep `Access-Control-Allow-Origin` in the `devServer.headers` of `apps/recs/webpack.config.js` |
-| `404` and `frame-ancestors` messages in the console | Sign-in, prices and Weekly deals are not started in the lab | Ignore them |
-| Nothing helps | | Copy the finished version: `git checkout solution -- apps`, then restart both terminals |
-
-## For the trainer
-
-- The zip is a small git repository: `main` is the start, `solution` is the finished lab. In `mfe-shop-nx` the same states are the branches `lab-start` and `lab-solution`. The lab cannot be run from `main` there.
-- Send the zip and the "Before the session" part at least one day ahead. Installing takes lab time.
-- If a pair is stuck on Task 1, let them copy the solution and continue with Task 2. Task 2 is the one nobody should miss.
 
 The shop uses the free **Organic** template by [TemplatesJungle](https://templatesjungle.com/), distributed by [ThemeWagon](https://themewagon.com).
 Keep the credit link in the footer and `apps/shell/public/TEMPLATE-LICENSE.txt` in every copy.
