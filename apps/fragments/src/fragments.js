@@ -40,15 +40,15 @@ const BESTSELLERS = [
 export function bestsellers({ assetsUrl }) {
   const cards = BESTSELLERS.map(
     (p) => `<div class="col">
-      <div class="product-item h-100">
+      <div class="product-item h-100 d-flex flex-column">
         <figure class="mb-2"><img src="${esc(`${assetsUrl}/${p.image}`)}" alt="${esc(p.name)}" class="tab-image" style="height:140px;object-fit:contain"></figure>
-        <div class="d-flex flex-column text-center">
+        <div class="d-flex flex-column flex-grow-1 text-center">
           <h3 class="fs-6 fw-normal">${esc(p.name)}</h3>
-          <div class="d-flex justify-content-center">
+          <div class="d-flex justify-content-center mb-3">
             <!-- @shop/ui web component; the text inside shows until its JS has run -->
             <shop-price value="${p.price}" was="${p.was}">${money(p.price)}</shop-price>
           </div>
-          <a href="/" class="ui-btn ui-btn--outline ui-btn--block mt-3">View in the shop</a>
+          <a href="/" class="ui-btn ui-btn--outline ui-btn--block mt-auto">View in the shop</a>
         </div>
       </div>
     </div>`
