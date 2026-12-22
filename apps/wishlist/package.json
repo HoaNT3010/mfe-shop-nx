@@ -1,0 +1,40 @@
+{
+  "name": "wishlist",
+  "private": true,
+  "scripts": {
+    "dev": "webpack serve",
+    "build": "webpack --mode production",
+    "lint": "eslint src",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@shop/contracts": "workspace:*",
+    "@shop/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@babel/preset-react": "^7.26.0",
+    "@module-federation/enhanced": "^2.0.0",
+    "babel-loader": "^10.0.0",
+    "html-webpack-plugin": "^5.6.0",
+    "webpack": "^5.100.0",
+    "webpack-cli": "^6.0.0",
+    "webpack-dev-server": "^5.2.0"
+  },
+  "nx": {
+    "tags": [
+      "type:app",
+      "team:wishlist",
+      "role:remote"
+    ],
+    "targets": {
+      "build": {
+        "outputs": [
+          "{projectRoot}/dist"
+        ]
+      }
+    }
+  }
+}

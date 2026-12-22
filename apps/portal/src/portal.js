@@ -16,6 +16,7 @@ const ENTRIES = [
   { section: 'Shared UI', key: 'U', name: 'UI gallery (@shop/ui)', caption: 'tokens + shared components · shell /ui.html', url: 'http://localhost:3000/ui.html', app: 'shell' },
   { section: 'Tools', key: '7', name: 'Nx project graph', caption: 'run `npx nx graph --port 4211` first · new tab', url: 'http://localhost:4211', external: true },
   { section: 'Tools', key: '8', name: 'Remote manifests', caption: 'Products mf-manifest.json', url: 'http://localhost:3001/mf-manifest.json' },
+  { section: 'Wishlist', key: 'W', name: 'Wishlist', caption: 'Wishlist MFE :3010', url: 'http://localhost:3010', app: 'wishlist' }
 ];
 
 const RUNBOOK = [

@@ -56,6 +56,7 @@ module.exports = (env, argv) => ({
       'process.env.PRODUCTS_URL': JSON.stringify(process.env.PRODUCTS_URL || 'http://localhost:3001'),
       'process.env.CART_URL': JSON.stringify(process.env.CART_URL || 'http://localhost:3002'),
       'process.env.DEALS_URL': JSON.stringify(process.env.DEALS_URL || 'http://localhost:3003'),
+      'process.env.WISHLIST_URL': JSON.stringify(process.env.WISHLIST_URL || 'http://localhost:3010')
     }),
     new CopyPlugin({
       patterns: [

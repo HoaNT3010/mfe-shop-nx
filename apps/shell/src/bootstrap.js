@@ -15,11 +15,14 @@ import AccountMenu from './AccountMenu';
 registerRemotes([
   { name: 'products', entry: `${process.env.PRODUCTS_URL}/mf-manifest.json` },
   { name: 'cart_mfe', entry: `${process.env.CART_URL}/mf-manifest.json` },
+  { name: 'wishlist_mfe', entry: `${process.env.WISHLIST_URL}/mf-manifest.json` },
 ]);
 
 const ProductSection = lazy(() => loadRemote('products/ProductSection'));
 const CartBadge = lazy(() => loadRemote('cart_mfe/CartBadge'));
 const CartDrawer = lazy(() => loadRemote('cart_mfe/CartDrawer'));
+const WishlistBadge = lazy(() => loadRemote('wishlist_mfe/WishlistBadge'));
+const WishlistPanel = lazy(() => loadRemote('wishlist_mfe/WishlistPanel'));
 
 function Unavailable({ what }) {
   return (
@@ -56,6 +59,8 @@ mount('products-featured', 'products', <ProductSection title="Featured products"
 mount('products-latest', 'products', <ProductSection title="Just arrived" list="latest" />, <Unavailable what="Products" />);
 mount('cart-badge', 'cart', <CartBadge />, null);
 mount('cart-drawer', 'cart', <CartDrawer />, <p className="text-body-secondary">The cart is temporarily unavailable.</p>);
+mount('wishlist-badge', 'wishlist', <WishlistBadge />, null);
+mount('wishlist-panel', 'wishlist', <WishlistPanel />, <Unavailable what="Wishlist" />);
 
 // iframe integration: the Deals page is another app on another origin.
 // Accept messages only from that exact origin, check their shape, then

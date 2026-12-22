@@ -6,13 +6,16 @@
     "build": "nx run-many -t build",
     "graph": "nx graph",
     "affected": "nx affected -t build",
-    "lint": "nx run-many -t lint"
+    "lint": "nx run-many -t lint",
+    "test": "nx run-many -t test",
+    "check:assignment": "node scripts/check-assignment.mjs"
   },
   "devDependencies": {
     "nx": "24.1.1",
     "@nx/eslint-plugin": "24.1.1",
     "eslint": "^9.0.0",
-    "typescript": "~5.9.0"
+    "typescript": "~5.9.0",
+    "playwright-core": "^1.66.0"
   },
   "packageManager": "pnpm@10.28.0",
   "pnpm": {

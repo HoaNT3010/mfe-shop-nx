@@ -32,7 +32,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
 };
 
-const APPS = { shell: 3000, products: 3001, cart: 3002, deals: 3003, fragments: 3004, ssi: 3005, auth: 3007, 'shop-api': 3008, web: 4000, blog: 4001 };
+const APPS = { shell: 3000, products: 3001, cart: 3002, deals: 3003, fragments: 3004, ssi: 3005, auth: 3007, 'shop-api': 3008, web: 4000, blog: 4001, wishlist: 3010 };
 
 // Up = something accepts a TCP connection on the port.
 function isOpen(port) {
